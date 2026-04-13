@@ -1,0 +1,1517 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>河南省疾控局传染病监测预警项目 — 需求图谱</title>
+<style>
+:root {
+  --c-root: #1a1a2e;
+  --c-l1: #16213e;
+  --c-l2: #0f3460;
+  --c-accent1: #e94560;
+  --c-accent2: #f5a623;
+  --c-accent3: #00b4d8;
+  --c-accent4: #06d6a0;
+  --c-accent5: #8338ec;
+  --c-text: #e8e8e8;
+  --c-text-dim: #a0a0b0;
+  --c-border: #2a2a4a;
+  --c-card: rgba(22, 33, 62, 0.85);
+  --c-hover: rgba(233, 69, 96, 0.15);
+  --radius: 8px;
+  --shadow: 0 4px 20px rgba(0,0,0,0.3);
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: var(--c-root);
+  color: var(--c-text);
+  line-height: 1.6;
+  overflow: hidden;
+  height: 100vh;
+}
+
+/* ====== TOP BAR ====== */
+.topbar {
+  height: 56px;
+  background: linear-gradient(135deg, var(--c-l1), var(--c-l2));
+  display: flex;
+  align-items: center;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--c-border);
+  gap: 16px;
+  z-index: 100;
+  position: relative;
+}
+.topbar h1 {
+  font-size: 16px;
+  font-weight: 600;
+  background: linear-gradient(90deg, var(--c-accent3), var(--c-accent4));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  white-space: nowrap;
+}
+.topbar .subtitle {
+  font-size: 12px;
+  color: var(--c-text-dim);
+  white-space: nowrap;
+}
+.topbar .spacer { flex:1; }
+.legend {
+  display: flex;
+  gap: 14px;
+  font-size: 11px;
+}
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.legend-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+/* ====== MAIN LAYOUT ====== */
+.main-container {
+  display: flex;
+  height: calc(100vh - 56px);
+}
+
+/* ====== LEFT: TREE ====== */
+.tree-panel {
+  width: 380px;
+  min-width: 320px;
+  background: var(--c-l1);
+  border-right: 1px solid var(--c-border);
+  overflow-y: auto;
+  padding: 12px 0;
+  flex-shrink: 0;
+}
+.tree-panel::-webkit-scrollbar { width: 6px; }
+.tree-panel::-webkit-scrollbar-thumb { background: var(--c-border); border-radius: 3px; }
+.tree-panel::-webkit-scrollbar-track { background: transparent; }
+
+.tree-search {
+  margin: 0 12px 12px;
+  padding: 8px 12px;
+  background: var(--c-root);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  color: var(--c-text);
+  font-size: 13px;
+  width: calc(100% - 24px);
+  outline: none;
+}
+.tree-search:focus { border-color: var(--c-accent3); }
+.tree-search::placeholder { color: var(--c-text-dim); }
+
+.tree-node {
+  cursor: pointer;
+  user-select: none;
+}
+.tree-label {
+  display: flex;
+  align-items: center;
+  padding: 5px 12px 5px 0;
+  font-size: 13px;
+  transition: background 0.15s;
+  border-radius: 2px;
+  gap: 4px;
+}
+.tree-label:hover { background: var(--c-hover); }
+.tree-label.active { background: rgba(0, 180, 216, 0.15); }
+
+.tree-toggle {
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  color: var(--c-text-dim);
+  flex-shrink: 0;
+  transition: transform 0.2s;
+}
+.tree-toggle.open { transform: rotate(90deg); }
+.tree-toggle.leaf { visibility: hidden; }
+
+.tree-icon {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  font-weight: 700;
+  color: #fff;
+  flex-shrink: 0;
+  margin-right: 6px;
+}
+.tree-text {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tree-badge {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: rgba(255,255,255,0.08);
+  color: var(--c-text-dim);
+  flex-shrink: 0;
+}
+.tree-children {
+  overflow: hidden;
+  transition: max-height 0.3s ease;
+}
+
+/* depth colors */
+.d0 .tree-icon { background: var(--c-accent1); }
+.d1 .tree-icon { background: var(--c-accent3); }
+.d2 .tree-icon { background: var(--c-accent5); }
+.d3 .tree-icon { background: var(--c-accent2); }
+.d4 .tree-icon { background: var(--c-accent4); }
+
+.d0 > .tree-label .tree-text { font-weight: 700; font-size: 14px; }
+.d1 > .tree-label .tree-text { font-weight: 600; }
+
+/* ====== RIGHT: DETAIL ====== */
+.detail-panel {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px 32px;
+  background: var(--c-root);
+}
+.detail-panel::-webkit-scrollbar { width: 6px; }
+.detail-panel::-webkit-scrollbar-thumb { background: var(--c-border); border-radius: 3px; }
+
+.detail-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: var(--c-text-dim);
+  text-align: center;
+  gap: 16px;
+}
+.detail-empty svg { opacity: 0.3; }
+
+.detail-header {
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--c-border);
+}
+.detail-breadcrumb {
+  font-size: 12px;
+  color: var(--c-text-dim);
+  margin-bottom: 8px;
+}
+.detail-breadcrumb span { color: var(--c-accent3); }
+.detail-title {
+  font-size: 22px;
+  font-weight: 700;
+}
+.detail-type {
+  display: inline-block;
+  font-size: 11px;
+  padding: 2px 10px;
+  border-radius: 12px;
+  margin-left: 10px;
+  vertical-align: middle;
+}
+.type-system { background: rgba(233,69,96,0.2); color: var(--c-accent1); }
+.type-subsystem { background: rgba(0,180,216,0.2); color: var(--c-accent3); }
+.type-module { background: rgba(131,56,236,0.2); color: var(--c-accent5); }
+.type-function { background: rgba(245,166,35,0.2); color: var(--c-accent2); }
+.type-point { background: rgba(6,214,160,0.2); color: var(--c-accent4); }
+
+.detail-desc {
+  font-size: 14px;
+  color: var(--c-text-dim);
+  margin-top: 10px;
+  line-height: 1.8;
+}
+
+.detail-section {
+  margin-top: 20px;
+}
+.detail-section-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--c-accent3);
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.detail-children {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+}
+.detail-child-card {
+  background: var(--c-card);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.detail-child-card:hover {
+  border-color: var(--c-accent3);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow);
+}
+.detail-child-card .card-title {
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.detail-child-card .card-count {
+  font-size: 11px;
+  color: var(--c-text-dim);
+}
+.detail-child-card .card-desc {
+  font-size: 12px;
+  color: var(--c-text-dim);
+  margin-top: 6px;
+  line-height: 1.5;
+}
+
+/* relation tags */
+.rel-section { margin-top: 20px; }
+.rel-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.rel-tag {
+  font-size: 11px;
+  padding: 3px 10px;
+  border-radius: 12px;
+  background: rgba(0,180,216,0.1);
+  border: 1px solid rgba(0,180,216,0.3);
+  color: var(--c-accent3);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.rel-tag:hover { background: rgba(0,180,216,0.25); }
+
+/* stats bar */
+.stats-bar {
+  display: flex;
+  gap: 20px;
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+.stat-item {
+  text-align: center;
+}
+.stat-num {
+  font-size: 28px;
+  font-weight: 800;
+  background: linear-gradient(135deg, var(--c-accent3), var(--c-accent4));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.stat-label {
+  font-size: 11px;
+  color: var(--c-text-dim);
+}
+
+/* ====== RESPONSIVE ====== */
+@media (max-width: 900px) {
+  .tree-panel { width: 280px; min-width: 240px; }
+  .detail-panel { padding: 16px; }
+}
+@media (max-width: 680px) {
+  .main-container { flex-direction: column; }
+  .tree-panel { width: 100%; height: 45vh; border-right: none; border-bottom: 1px solid var(--c-border); }
+  .detail-panel { height: 55vh; }
+  .legend { display: none; }
+}
+
+/* highlight for search */
+.highlight { background: rgba(245,166,35,0.35); border-radius: 2px; }
+
+/* pulse animation for active */
+@keyframes pulse-border {
+  0%, 100% { border-color: var(--c-accent3); }
+  50% { border-color: transparent; }
+}
+.tree-label.active { animation: pulse-border 2s infinite; }
+
+/* ====== FLOW MAP BUTTON ====== */
+.flow-btn {
+  font-size: 12px;
+  padding: 5px 14px;
+  border: 1px solid var(--c-border);
+  border-radius: 16px;
+  background: transparent;
+  color: var(--c-text-dim);
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.flow-btn:hover { background: rgba(0,180,216,0.15); color: var(--c-accent3); border-color: var(--c-accent3); }
+.flow-btn.active { background: rgba(0,180,216,0.2); color: var(--c-accent3); border-color: var(--c-accent3); }
+
+/* ====== DATA FLOW DIAGRAM ====== */
+.flow-view { display: none; width:100%; height:100%; overflow-y:auto; padding:24px 32px; }
+.flow-view::-webkit-scrollbar { width:6px; }
+.flow-view::-webkit-scrollbar-thumb { background:var(--c-border); border-radius:3px; }
+
+.flow-title-row { display:flex; align-items:center; gap:10px; margin-bottom:28px; }
+.flow-title-row h2 { font-size:20px; font-weight:700; }
+.flow-title-row .flow-subtitle { font-size:13px; color:var(--c-text-dim); }
+
+.flow-layer { margin-bottom:6px; }
+.flow-layer-header {
+  display:flex; align-items:center; gap:8px;
+  margin-bottom:12px; padding-left:4px;
+}
+.flow-layer-icon { font-size:16px; }
+.flow-layer-name {
+  font-size:13px; font-weight:700;
+  letter-spacing:1px;
+}
+.flow-layer-name.l1 { color:var(--c-accent3); }
+.flow-layer-name.l2 { color:var(--c-accent5); }
+.flow-layer-name.l3 { color:var(--c-accent2); }
+.flow-layer-name.l4 { color:var(--c-accent4); }
+.flow-layer-name.l5 { color:var(--c-accent1); }
+
+.flow-cards { display:flex; flex-wrap:wrap; gap:10px; justify-content:flex-start; }
+
+.flow-card {
+  display:inline-flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  padding:10px 18px;
+  min-width:110px;
+  border-radius:8px;
+  font-size:12.5px; font-weight:600;
+  text-align:center;
+  cursor:pointer; transition:all 0.25s;
+  position:relative;
+  user-select:none;
+}
+.flow-card:hover {
+  transform:translateY(-2px) scale(1.03);
+  box-shadow:0 6px 20px rgba(0,0,0,0.35);
+}
+
+/* card colors - matching reference image */
+.fc-blue { background:linear-gradient(135deg,rgba(0,180,216,0.22),rgba(0,180,216,0.08)); border:1.5px solid rgba(0,180,216,0.55); color:#7dd3f0; }
+.fc-green { background:linear-gradient(135deg,rgba(6,214,160,0.22),rgba(6,214,160,0.08)); border:1.5px solid rgba(6,214,160,0.55); color:#6decc7; }
+.fc-yellow { background:linear-gradient(135deg,rgba(245,166,35,0.22),rgba(245,166,35,0.08)); border:1.5px solid rgba(245,166,35,0.55); color:#f5c562; }
+.fc-purple { background:linear-gradient(135deg,rgba(131,56,236,0.22),rgba(131,56,236,0.08)); border:1.5px solid rgba(131,56,236,0.55); color:#b388ff; }
+.fc-red { background:linear-gradient(135deg,rgba(233,69,96,0.22),rgba(233,69,96,0.08)); border:1.5px solid rgba(233,69,96,0.55); color:#f07a90; }
+.fc-teal { background:linear-gradient(135deg,rgba(0,168,150,0.2),rgba(0,168,150,0.06)); border:1.5px solid rgba(0,168,150,0.5); color:#4ecdc4; }
+.fc-orange { background:linear-gradient(135deg,rgba(255,140,50,0.2),rgba(255,140,50,0.06)); border:1.5px solid rgba(255,140,50,0.5); color:#ffaa66; }
+
+/* arrow connector between layers */
+.flow-arrow {
+  display:flex; justify-content:center; margin:8px 0;
+  position:relative;
+}
+.flow-arrow::before {
+  content:'';
+  width:0; height:0;
+  border-left:9px solid transparent;
+  border-right:9px solid transparent;
+  border-top:14px solid var(--c-text-dim);
+  opacity:0.45;
+}
+.flow-arrow-label {
+  position:absolute;
+  top:-2px; left:50%; transform:translateX(-50%);
+  font-size:11px; color:var(--c-text-dim);
+  white-space:nowrap;
+  background:var(--c-root); padding:0 8px;
+}
+
+/* side annotation */
+.flow-side-note {
+  font-size:11px; color:var(--c-text-dim);
+  margin-top:4px; text-align:center;
+  line-height:1.5;
+}
+
+/* bidirectional arrows */
+.bidir-arrows { display:none; position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:5; }
+
+/* detail popup on hover */
+.flow-card-detail {
+  display:none; position:absolute;
+  bottom:calc(100% + 8px); left:50%; transform:translateX(-50%);
+  background:var(--c-l1); border:1px solid var(--c-border);
+  border-radius:8px; padding:12px 16px;
+  font-size:11.5px; color:var(--c-text-dim); line-height:1.65;
+  white-space:normal; min-width:220px; max-width:300px;
+  box-shadow:0 8px 30px rgba(0,0,0,0.5); z-index:200;
+}
+.flow-card:hover .flow-card-detail { display:block; }
+
+/* stats row in empty view */
+.stats-bar-flow { display:flex; gap:28px; justify-content:center; margin-top:32px; flex-wrap:wrap; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>河南省疾控局传染病监测预警项目</h1>
+  <span class="subtitle">需求图谱 v1.0</span>
+  <div class="spacer"></div>
+  <div class="legend">
+    <div class="legend-item"><span class="legend-dot" style="background:var(--c-accent1)"></span>系统</div>
+    <div class="legend-item"><span class="legend-dot" style="background:var(--c-accent3)"></span>子系统/模块</div>
+    <div class="legend-item"><span class="legend-dot" style="background:var(--c-accent5)"></span>功能</div>
+    <div class="legend-item"><span class="legend-dot" style="background:var(--c-accent2)"></span>子功能</div>
+    <div class="legend-item"><span class="legend-dot" style="background:var(--c-accent4)"></span>功能点</div>
+  </div>
+  <button id="btnFlowMap" class="flow-btn" title="查看核心数据流向图">📊 数据流向</button>
+  <button id="btnTreeView" class="flow-btn active" title="返回需求树形图">🌳 需求图谱</button>
+</div>
+
+  <div class="main-container">
+    <!-- ====== TREE VIEW (left tree + right detail) ====== -->
+    <div id="treeViewContent" style="display:flex; width:100%; height:100%;">
+    <div class="tree-panel" id="treePanel">
+      <input type="text" class="tree-search" id="treeSearch" placeholder="搜索系统、模块、功能...">
+      <div id="treeRoot"></div>
+    </div>
+    <div class="detail-panel" id="detailPanel">
+    <div class="detail-empty" id="detailEmpty">
+      <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/>
+      </svg>
+      <div style="font-size:15px;">点击左侧树形结构中的任意节点<br>查看详细需求信息</div>
+      <div style="font-size:12px; margin-top:8px;">项目包含三大核心系统：病媒系统、环境系统、人工智能平台</div>
+      <div class="stats-bar" style="margin-top:24px;">
+        <div class="stat-item"><div class="stat-num">3</div><div class="stat-label">核心系统</div></div>
+        <div class="stat-item"><div class="stat-num">5</div><div class="stat-label">环境子系统</div></div>
+        <div class="stat-item"><div class="stat-num">3</div><div class="stat-label">AI智能体</div></div>
+        <div class="stat-item"><div class="stat-num">25</div><div class="stat-label">AI功能项</div></div>
+        <div class="stat-item"><div class="stat-num">11</div><div class="stat-label">外部对接</div></div>
+      </div>
+    </div>
+    <div id="detailContent" style="display:none;"></div>
+    </div><!-- end detailPanel -->
+    </div><!-- end treeViewContent -->
+
+    <!-- ====== DATA FLOW DIAGRAM VIEW ====== -->
+    <div class="flow-view" id="flowView">
+        <div class="flow-title-row">
+          <h2>📊 核心数据流向</h2>
+          <span class="flow-subtitle">河南省传染病监测预警与应急指挥能力提升项目 — 全链路数据流转架构</span>
+        </div>
+
+        <!-- Layer 1: 数据采集层 -->
+        <div class="flow-layer">
+          <div class="flow-layer-header"><span class="flow-layer-icon">🧪</span><span class="flow-layer-name l1">数据采集层</span></div>
+          <div class="flow-cards">
+            <div class="flow-card fc-blue" onclick="jumpToNode('sys2_sub1_m1')">
+              饮用水监测点
+              <div class="flow-card-detail">覆盖全省饮用水水质监测点，依据GB5749-2022标准采集微生物、毒理、感官性状、放射性、消毒剂5大类指标数据。</div>
+            </div>
+            <div class="flow-card fc-blue" onclick="jumpToNode('sys2_sub1_m2')">
+              污水监测点
+              <div class="flow-card-detail">城市污水管网监测点，采集新冠病毒、猴痘病毒、流感病毒、诺如病毒等病原微生物指标。</div>
+            </div>
+            <div class="flow-card fc-blue" onclick="jumpToNode('sys2_sub1_m4')">
+              空气质量站
+              <div class="flow-card-detail">室内外空气质量监测站点，采集PM2.5/PM10/SO₂/CO/O₃/NO₂及多环芳烃和金属成分数据。</div>
+            </div>
+            <div class="flow-card fc-blue" onclick="jumpToNode('sys2_sub1_m3')">
+              公共场所
+              <div class="flow-card-detail">游泳场馆、宾馆酒店、美容美发场所、商场超市等，采集空气/水质/公用品消毒/从业人员健康指标。</div>
+            </div>
+            <div class="flow-card fc-green" onclick="jumpToNode('sys3')">
+              医疗机构
+              <div class="flow-card-detail">哨点医院及报告医院，通过国家食源性疾病智能监测前置软件上报病例信息、标本信息和检测结果。</div>
+            </div>
+            <div class="flow-card fc-yellow" onclick="jumpToNode('sys1')">
+              病媒监测点（国家/省）
+              <div class="flow-card-detail">国家级+省级病媒生物监测点，采集鼠/蚊/蝇/蟑/蜱/恙螨/白蛉等14类对象的生态学、抗药性、病原携带数据。</div>
+            </div>
+            <div class="flow-card fc-orange" onclick="jumpToNode('sys2_sub1_m5')">
+              土壤/粮食采样点
+              <div class="flow-card-detail">土壤重金属污染监测点和粮食安全监测点，采集镉/铅/铬/汞/砷等重金属及农药残留数据。</div>
+            </div>
+          </div>
+          <div class="flow-side-note">现场采集 / 前置软件对接 / 人工录入 / OCR智能识别</div>
+        </div>
+
+        <!-- Arrow -->
+        <div class="flow-arrow"><span class="flow-arrow-label">原始数据汇聚 · 多源异构数据接入</span></div>
+
+        <!-- Layer 2: 数据传输与交换层 -->
+        <div class="flow-layer">
+          <div class="flow-layer-header"><span class="flow-layer-icon">🔗</span><span class="flow-layer-name l2">数据传输与交换层</span></div>
+          <div class="flow-cards">
+            <div class="flow-card fc-purple">
+              国家前置软件
+              <div class="flow-card-detail">国家食源性疾病智能监测前置软件，负责病例/标本/检测信息的标准化采集和传输。</div>
+            </div>
+            <div class="flow-card fc-purple">
+              数据交换平台
+              <div class="flow-card-detail">省统筹区域平台数据资源平台组件，实现跨系统数据的标准化交换与共享。</div>
+            </div>
+            <div class="flow-card fc-purple">
+              统一门户集成
+              <div class="flow-card-detail">统一应用门户和统一移动应用，提供单点登录和统一入口访问。</div>
+            </div>
+            <div class="flow-card fc-purple">
+              外部系统对接
+              <div class="flow-card-detail">对接全国重要病媒生物监测系统、国家食品安全风险评估业务应用平台等11个外部系统。</div>
+            </div>
+          </div>
+          <div class="flow-side-note">标准化接口 · 安全传输协议 · 数据质量校验</div>
+        </div>
+
+        <!-- Arrow -->
+        <div class="flow-arrow"><span class="flow-arrow-label">清洗标化 · 质量控制 · 权限分级审核</span></div>
+
+        <!-- Layer 3: 业务处理层 -->
+        <div class="flow-layer">
+          <div class="flow-layer-header"><span class="flow-layer-icon">⚙️</span><span class="flow-layer-name l3">业务处理层</span></div>
+          <div class="flow-cards">
+            <div class="flow-card fc-teal" onclick="jumpToNode('sys2_sub1')" style="min-width:130px;">
+              环境健康监测<br><small style="font-weight:400;opacity:0.7;">(5子系统·10模块)</small>
+              <div class="flow-card-detail">环境健康监测子系统：饮用水/污水/公共场所/空气/土壤监测 + 多因素综合预警 + 风险评估预测 + 智能应急处置 + 知识管理 + 协同管理</div>
+            </div>
+            <div class="flow-card fc-green" onclick="jumpToNode('sys2_sub2')" style="min-width:130px;">
+              食源性疾病监测<br><small style="font-weight:400;opacity:0.7;">(4大模块)</small>
+              <div class="flow-card-detail">食源性疾病监测子系统：病例监测(9子功能) + 暴发事件监测(12类统计) + 化学污染物监测(9类统计) + 微生物致病因子监测</div>
+            </div>
+            <div class="flow-card fc-yellow" onclick="jumpToNode('sys1')" style="min-width:140px;">
+              死因慢病伤害监测<br><small style="font-weight:400;opacity:0.7;">(病媒生物与宿主动物监测)</small>
+              <div class="flow-card-detail">病媒生物与宿主动物监测系统：14类生态学监测 + 应急生态学监测 + 抗药性监测(4靶标) + 病原携带监测(10大类) + 11类预警对象</div>
+            </div>
+          </div>
+          <div class="flow-side-note">三级权限体系（省→市→县区） · 分级审核流程 · 批量审核上报</div>
+        </div>
+
+        <!-- Arrow -->
+        <div class="flow-arrow"><span class="flow-arrow-label">模型驱动 · 智能分析 · 实时计算</span></div>
+
+        <!-- Layer 4: 分析与预警层 -->
+        <div class="flow-layer">
+          <div class="flow-layer-header"><span class="flow-layer-icon">🧠</span><span class="flow-layer-name l4">分析与预警层（AI智能体）</span></div>
+          <div class="flow-cards">
+            <div class="flow-card fc-red" onclick="jumpToNode('sys3_m4')">
+              综合数据分析
+              <div class="flow-card-detail">AI驱动的多维综合数据分析：时空聚类、暴露反应关系建模、复合污染物指数模型构建、多图层叠加分析。</div>
+            </div>
+            <div class="flow-card fc-red" onclick="jumpToNode('sys3_m2_6')">
+              多因素预警
+              <div class="flow-card-detail">三级预警机制：阈值预警（超标即时触发）+ 趋势预警（ARIMA/LSTM预测）+ 联动预警（多因素协同+健康权重）。</div>
+            </div>
+            <div class="flow-card fc-red" onclick="jumpToNode('sys3_m2_6')">
+              风险评估预测
+              <div class="flow-card-detail">GBDT密度预测、贝叶斯网络抗药性演化、随机森林饮水风险评估、LSTM污水疫情关联、GBDT极端天气预警。</div>
+            </div>
+            <div class="flow-card fc-red" onclick="jumpToNode('sys3_m2_7')">
+              AI智能校验
+              <div class="flow-card-detail">OCR智能识别实验室原始记录（准确率≥98%）、自然语言问答响应≤2秒、知识图谱病原溯源、自动报告生成。</div>
+            </div>
+          </div>
+          <div class="flow-side-note">大模型基础支撑平台（成品软件） · 25项AI功能 · 响应时间 ≤ 15分钟</div>
+        </div>
+
+        <!-- Arrow -->
+        <div class="flow-arrow"><span class="flow-arrow-label">结果输出 · 可视化展示 · 决策支持</span></div>
+
+        <!-- Layer 5: 应用输出层 -->
+        <div class="flow-layer">
+          <div class="flow-layer-header"><span class="flow-layer-icon">🖥️</span><span class="flow-layer-name l5">应用输出层</span></div>
+          <div class="flow-cards">
+            <div class="flow-card fc-blue">
+              GIS可视化
+              <div class="flow-card-detail">空间插值热力图（街道级精度）、污水管网GIS布局、四河流域污染扩散地图、区域健康风险热力图。</div>
+            </div>
+            <div class="flow-card fc-green">
+              风险地图
+              <div class="flow-card-detail">水源风险地图+人群健康联动、高风险食物TOP10排行、脆弱人群防护区域分布图。</div>
+            </div>
+            <div class="flow-card fc-yellow">
+              预警通知
+              <div class="flow-card-detail">多渠道预警触达（弹窗/短信/APP），黄/橙/红三级风险等级推送（附预警依据和处置建议）。</div>
+            </div>
+            <div class="flow-card fc-purple">
+              应急处置
+              <div class="flow-card-detail">应急预案管理 → 资源调配方案 → 处置流程指引 → 实时指挥调度支持，全闭环处置跟踪。</div>
+            </div>
+            <div class="flow-card fc-red">
+              统计报告
+              <div class="flow-card-detail">日/周/月自动监测报告、暴发事件专题报告、聚集性病例简报，一键导出Word/Excel/PDF。</div>
+            </div>
+            <div class="flow-card fc-teal">
+              移动端应用
+              <div class="flow-card-detail">AI助手APP：现场拍照识别、扫码录入、异常拍照上传、离线缓存、个性化任务推送+进度跟踪。</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Summary stats -->
+        <div style="margin-top:32px; padding:20px; background:var(--c-l1); border-radius:12px; border:1px solid var(--c-border);">
+          <div style="font-size:14px; font-weight:600; margin-bottom:16px; color:var(--c-accent3);">📈 项目规模总览</div>
+          <div class="stats-bar-flow">
+            <div class="stat-item"><div class="stat-num">3</div><div class="stat-label">核心系统</div></div>
+            <div class="stat-item"><div class="stat-num">5</div><div class="stat-label">环境子系统</div></div>
+            <div class="stat-item"><div class="stat-num">3</div><div class="stat-label">AI智能体</div></div>
+            <div class="stat-item"><div class="stat-num">25</div><div class="stat-label">AI功能项</div></div>
+            <div class="stat-item"><div class="stat-num">19</div><div class="stat-label">关联传染病</div></div>
+            <div class="stat-item"><div class="stat-num">11</div><div class="stat-label">外部对接</div></div>
+            <div class="stat-item"><div class="stat-num">14</div><div class="stat-label">病媒监测对象</div></div>
+            <div class="stat-item"><div class="stat-num">10</div><div class="stat-label">病原类别</div></div>
+          </div>
+        </div>
+
+        <!-- External systems legend -->
+        <div style="margin-top:20px; padding:16px; background:rgba(131,56,236,0.06); border-radius:8px; border:1px dashed rgba(131,56,236,0.3);">
+          <div style="font-size:13px; font-weight:600; margin-bottom:10px; color:var(--c-accent5);">🔗 外部系统对接清单（共11个）</div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <span class="rel-tag">① 全国重要病媒生物监测系统</span>
+            <span class="rel-tag">② 国家食品安全风险评估平台 — 病例子系统</span>
+            <span class="rel-tag">③ 国家食品安全风险评估平台 — 暴发事件子系统</span>
+            <span class="rel-tag">④ 国家食源性疾病智能监测前置软件</span>
+            <span class="rel-tag">⑤ 省统筹区域平台 — 用户管理系统</span>
+            <span class="rel-tag">⑥ 省统筹区域平台 — 应用集成门户</span>
+            <span class="rel-tag">⑦ 省统筹区域平台 — 统一移动应用</span>
+            <span class="rel-tag">⑧ 省统筹区域平台 — 数据中台</span>
+            <span class="rel-tag">⑨ 省统筹区域平台 — 消息服务</span>
+            <span class="rel-tag">⑩ 省统筹区域平台 — 日志服务</span>
+            <span class="rel-tag">⑪ 省统筹区域平台 — 身份认证</span>
+          </div>
+        </div>
+
+      </div><!-- end flowView -->
+  </div><!-- end main-container -->
+
+<script>
+// ====== DATA ======
+const DATA = {
+  id: "root",
+  name: "河南省传染病监测预警与应急指挥能力提升2025年项目",
+  type: "system",
+  desc: "本项目是河南省传染病监测预警与应急指挥平台的重要组成部分，主要建设内容包含病媒生物与宿主动物监测系统、环境相关风险因素监测系统、人工智能应用平台三大核心系统。整体以\"定制开发+成品软件\"模式开展建设，对接省统筹区域平台已建成的数据中台、用户管理、应用集成门户、统一移动应用等基础能力。",
+  children: [
+    // ===== 系统1: 病媒生物与宿主动物监测系统 =====
+    {
+      id: "sys1",
+      name: "病媒生物与宿主动物监测系统",
+      type: "system",
+      buildMode: "定制开发",
+      desc: "依据国家关于省统筹区域平台建设要求和2025年重点工作要求，充分利用河南省现有病媒监测体系采集数据以及省统筹区域平台的数据资源平台获取全国重要病媒生物监测系统等系统的病媒生物监测信息。覆盖鼠疫、登革热、疟疾、乙脑等19种关联传染病的病媒/宿主全生命周期监测。",
+      relations: ["数据供给→数据中台", "受赋能←病媒生物智能体", "集成→统一应用门户"],
+      children: [
+        {
+          id: "sys1_m1",
+          name: "监测数据管理",
+          type: "module",
+          desc: "提供国家、省级监测点病媒监测上报功能，方便各级监测网点线上报告辖区内的病媒监测信息。",
+          children: [
+            { id: "sys1_m1_1", name: "监测点管理", type: "function", desc: "对国家监测点/省监测点/非监测点基本信息进行维护管理，实现对监测点/非监测点增加、修改、删除和查询操作。" },
+            { id: "sys1_m1_2", name: "监测资料管理", type: "function", desc: "支持监测资料的管理和维护，支持各类分类鉴定电子书上传和下载。省级用户拥有审核管理权限，经审核后在系统内部共享。" },
+            {
+              id: "sys1_m1_3",
+              name: "常规生态学监测（14类对象）",
+              type: "function",
+              desc: "支持对鼠、蚊、蝇、蟑、蜱、恙螨、臭虫、白蛉等8类病媒生物及犬、福寿螺、家禽（鸡鸭鹅）、猪、牛、羊等6类宿主动物进行常规生态学监测。",
+              children: [
+                { id: "sys1_m1_3_1", name: "鼠生态学监测", type: "point", desc: "提供鼠生态学监测信息录入，提供对数据审定、修订、删除等管理功能。" },
+                {
+                  id: "sys1_m1_3_2", name: "蚊生态学监测", type: "point", desc: "提供蚊生态学监测信息录入与管理，分为三个模块。",
+                  children: [
+                    { id: "sys1_m1_3_2a", name: "常规蚊生态学监测", type: "point", desc: "库蚊/按蚊监测：诱蚊灯法+勺捕法；伊蚊监测：双层叠帐法+布雷图指数法。" },
+                    { id: "sys1_m1_3_2b", name: "登革热媒介伊蚊专项监测", type: "point", desc: "幼虫：布雷图指数法+诱蚊诱卵器法；成蚊：双层叠帐法。" },
+                    { id: "sys1_m1_3_2c", name: "疟疾按蚊生态学监测", type: "point", desc: "成蚊：诱蚊灯法；幼蚊：勺捕法；双层叠帐法。" }
+                  ]
+                },
+                { id: "sys1_m1_3_3", name: "蝇生态学监测", type: "point", desc: "提供蝇生态学监测信息上报、审定、修订、删除等管理功能。" },
+                { id: "sys1_m1_3_4", name: "蟑螂生态学监测", type: "point", desc: "提供蟑螂生态学监测信息上报、审定、修订、删除等管理功能。" },
+                { id: "sys1_m1_3_5", name: "蜱生态学监测", type: "point", desc: "提供蜱生态学监测信息上报、审定、修订、删除等管理功能。" },
+                { id: "sys1_m1_3_6", name: "恙螨生态学监测", type: "point", desc: "提供恙螨生态学监测信息上报、审定、修订、删除等管理功能。" },
+                { id: "sys1_m1_3_7", name: "臭虫生态学监测", type: "point", desc: "提供臭虫生态学监测信息管理及臭虫电话调查记录管理（采集/查询/修改/审核/删除）。" },
+                { id: "sys1_m1_3_8", name: "白蛉监测", type: "point", desc: "提供白蛉监测信息上报、审定、修订、删除等管理功能。" },
+                { id: "sys1_m1_3_9", name: "福寿螺监测", type: "point", desc: "提供福寿螺监测信息上报、审定、修订、删除等管理功能。" },
+                { id: "sys1_m1_3_10", name: "犬监测", type: "point", desc: "提供犬监测信息上报、审定、修订、删除等管理功能。" },
+                { id: "sys1_m1_3_11", name: "家禽（鸡/鸭/鹅）监测", type: "point", desc: "提供家禽生态学监测信息上报、审定、修订、删除等管理功能。" },
+                { id: "sys1_m1_3_12", name: "猪监测", type: "point", desc: "提供猪生态学监测信息上报、审定、修订、删除等管理功能。" },
+                { id: "sys1_m1_3_13", name: "牛监测", type: "point", desc: "提供牛生态学监测信息上报、审定、修订、删除等管理功能。" },
+                { id: "sys1_m1_3_14", name: "羊监测", type: "point", desc: "提供羊生态学监测信息上报、审定、修订、删除等管理功能。" }
+              ]
+            },
+            {
+              id: "sys1_m1_4",
+              name: "应急生态学监测",
+              type: "function",
+              desc: "针对鼠、蚊、蝇、蟑、蜱、恙螨、白蛉等7类病媒生物与宿主动物的应急生态学监测功能，与常规生态学监测分开处理。",
+              children: [
+                { id: "sys1_m1_4_1", name: "应急生态学监测任务管理", type: "point", desc: "支持应急监测任务的设定、发布、通知、任务接收等全流程任务管理。" },
+                { id: "sys1_m1_4_2", name: "应急生态学监测信息管理", type: "point", desc: "按应急监测任务要求，对应急监测信息进行管理和维护。" }
+              ]
+            },
+            {
+              id: "sys1_m1_5",
+              name: "抗药性监测（4类靶标）",
+              type: "function",
+              desc: "提供淡色库蚊/致倦库蚊（幼虫和成虫）、白纹伊蚊（幼虫和成虫）、家蝇（成虫）、德国小蠊抗药性监测。",
+              children: [
+                { id: "sys1_m1_5_1", name: "淡色库蚊/致倦库蚊抗药性测定", type: "point", desc: "幼虫和成虫抗药性测定记录。" },
+                { id: "sys1_m1_5_2", name: "白纹伊蚊抗药性测定", type: "point", desc: "幼虫和成虫抗药性测定记录。" },
+                { id: "sys1_m1_5_3", name: "家蝇抗药性测定", type: "point", desc: "成虫抗药性测定记录。" },
+                { id: "sys1_m1_5_4", name: "德国小蠊抗药性测定", type: "point", desc: "抗药性测定记录新增、修改、删除、查询、浏览。" }
+              ]
+            },
+            {
+              id: "sys1_m1_6",
+              name: "病原携带监测（10大类）",
+              type: "function",
+              desc: "记录鼠、蚊、白蛉、蜱、溪蟹、蛙、淡水鱼、虾、犬、猫、猪、牛、羊、家禽、福寿螺等宿主动物和媒介的采样信息及病原体检测结果，计算携带率、感染指数，绘制时空分布图表。",
+              children: [
+                { id: "sys1_m1_6_1", name: "鼠传病原监测", type: "point", desc: "致病性钩端螺旋体、莫氏立克次体、嗜吞噬细胞无形体、巴尔通体、恙虫病东方体、土拉弗朗西斯菌、汉坦病毒、大别班达病毒、肝毛细线虫、旋毛虫、广州管圆线虫、利什曼原虫" },
+                { id: "sys1_m1_6_2", name: "蚊传病原监测", type: "point", desc: "登革病毒、乙型脑炎病毒、黄热病毒、西尼罗病毒、寨卡病毒、基孔肯雅病毒、辛德毕斯病毒、疟原虫" },
+                { id: "sys1_m1_6_3", name: "蜱传病原监测", type: "point", desc: "大别班达病毒、克里米亚刚果出血热病毒、森林脑炎病毒、斑点热群立克次体、查菲埃立克体、嗜吞噬细胞无形体、贝纳柯克斯体、伯氏疏螺旋体、回归热螺旋体、巴贝虫" },
+                { id: "sys1_m1_6_4", name: "蛉传病原监测", type: "point", desc: "利什曼原虫" },
+                { id: "sys1_m1_6_5", name: "螺传病原监测", type: "point", desc: "广州管圆线虫" },
+                { id: "sys1_m1_6_6", name: "犬传病原监测", type: "point", desc: "狂犬病毒、利什曼原虫、棘球绦虫、弓形虫" },
+                { id: "sys1_m1_6_7", name: "猪传病原监测", type: "point", desc: "猪链球菌、乙脑病毒、猪囊尾蚴、旋毛虫" },
+                { id: "sys1_m1_6_8", name: "牛羊传病原监测", type: "point", desc: "炭疽杆菌、布鲁氏菌、结核杆菌" },
+                { id: "sys1_m1_6_9", name: "禽类传病原监测", type: "point", desc: "动物源性流感病毒、鹦鹉热衣原体" },
+                { id: "sys1_m1_6_10", name: "其他寄生虫病病原监测", type: "point", desc: "蛙/溪蟹/鱼/虾：曼氏迭宫绦虫裂头蚴、并殖吸虫、华支睾吸虫；牛/羊/猫：棘球蚴、片形吸虫、弓形虫、华支睾吸虫" }
+              ]
+            },
+            {
+              id: "sys1_m1_7",
+              name: "数据审核上报",
+              type: "function",
+              desc: "提供对常规监测与应急监测上报信息进行数据审核、退回、修改等功能。支持分级分权限审核，支持审核流程定制。",
+              children: [
+                { id: "sys1_m1_7_1", name: "分级分权限审核", type: "point", desc: "支持审核流程定制，审核结果同步查询。" },
+                { id: "sys1_m1_7_2", name: "退回信息修改后重新上报", type: "point", desc: "退回数据修改后可重新提交审核。" },
+                { id: "sys1_m1_7_3", name: "批量审核及导出", type: "point", desc: "支持监测数据批量审核及导出。" },
+                { id: "sys1_m1_7_4", name: "国家级监测点批量上报", type: "point", desc: "国家级监测点数据批量上报国家；非国家级监测点仅本级审核。" }
+              ]
+            },
+            {
+              id: "sys1_m1_8",
+              name: "数据权限管理",
+              type: "function",
+              desc: "支持病媒生物与宿主动物监测权限管理。省→市→县区三级权限体系。",
+              children: [
+                { id: "sys1_m1_8_1", name: "省级权限", type: "point", desc: "设置市级管理员，设置国家级监测点（县区级，可上报国家），查看所有监测结果。" },
+                { id: "sys1_m1_8_2", name: "市级权限", type: "point", desc: "设置本市的省级监测点（县区），查看本市上报数据及检测结果。" },
+                { id: "sys1_m1_8_3", name: "县区级权限", type: "point", desc: "仅查看本县区上报数据及后续检测结果，具备上报功能。" }
+              ]
+            }
+          ]
+        },
+        {
+          id: "sys1_m2",
+          name: "监测预警管理（11类对象）",
+          type: "module",
+          desc: "针对鼠、蚊、蝇、蟑、蜱、恙螨、白蛉、螺、犬、家畜（猪牛羊）、家禽（鸡鸭鹅）等11类对象分别建立预警管理体系，每类结构一致。",
+          children: [
+            { id: "sys1_m2_1", name: "鼠类预警管理", type: "function", desc: "包含预警规则管理、预警信号管理、预警数据查询、预警统计分析、预警权限管理5个子功能。" },
+            { id: "sys1_m2_2", name: "蚊媒预警管理", type: "function", desc: "结构同鼠类，5个子功能。" },
+            { id: "sys1_m2_3", name: "蝇类预警管理", type: "function", desc: "结构同鼠类，5个子功能。" },
+            { id: "sys1_m2_4", name: "蟑螂预警管理", type: "function", desc: "结构同鼠类，5个子功能。" },
+            { id: "sys1_m2_5", name: "蜱类预警管理", type: "function", desc: "结构同鼠类，5个子功能。" },
+            { id: "sys1_m2_6", name: "恙螨预警管理", type: "function", desc: "结构同鼠类，5个子功能。" },
+            { id: "sys1_m2_7", name: "白蛉预警管理", type: "function", desc: "结构同鼠类，5个子功能。" },
+            { id: "sys1_m2_8", name: "螺类预警管理（福寿螺）", type: "function", desc: "结构同鼠类，5个子功能。" },
+            { id: "sys1_m2_9", name: "犬类预警管理", type: "function", desc: "结构同鼠类，5个子功能。" },
+            { id: "sys1_m2_10", name: "家畜预警管理（猪/牛/羊）", type: "function", desc: "结构同鼠类，5个子功能。" },
+            { id: "sys1_m2_11", name: "家禽预警管理（鸡/鸭/鹅）", type: "function", desc: "结构同鼠类，5个子功能。" }
+          ]
+        },
+        {
+          id: "sys1_m3",
+          name: "风险评估管理",
+          type: "module",
+          desc: "构建多维度风险评估模型，为评估病媒危害及其疾病传播、暴发与流行风险提供信息支持。",
+          children: [
+            { id: "sys1_m3_1", name: "多维度风险评估模型构建", type: "function", desc: "构建涵盖密度、季节消长、病原携带率等多维度的风险评估模型。" },
+            { id: "sys1_m3_2", name: "病媒危害评估", type: "function", desc: "评估病媒生物对公众健康的危害程度。" },
+            { id: "sys1_m3_3", name: "疾病传播风险评估", type: "function", desc: "评估传染病传播风险等级。" },
+            { id: "sys1_m3_4", name: "暴发流行风险预测", type: "function", desc: "预测传染病暴发流行风险趋势。" },
+            { id: "sys1_m3_5", name: "防控规划支持", type: "function", desc: "为防控规划制定提供信息支持。" },
+            { id: "sys1_m3_6", name: "防控措施效果评价", type: "function", desc: "评价防控措施的实施效果。" },
+            { id: "sys1_m3_7", name: "区域环境卫生评估", type: "function", desc: "评估城乡区域环境卫生状况。" }
+          ]
+        },
+        {
+          id: "sys1_m4",
+          name: "病媒专题分析",
+          type: "module",
+          desc: "提供对病媒生物监测数据的深度分析和可视化展示能力，包括多维统计分析、时空分布分析、趋势预测等。"
+        },
+        {
+          id: "sys1_m5",
+          name: "病媒风险预警",
+          type: "module",
+          desc: "基于风险评估结果，实现自动化的风险预警发布和管理功能。"
+        }
+      ]
+    },
+
+    // ===== 系统2: 环境相关风险因素监测系统 =====
+    {
+      id: "sys2",
+      name: "环境相关风险因素监测系统",
+      type: "system",
+      buildMode: "定制开发",
+      desc: "整合水质、空气、土壤等多源环境健康数据，实现对饮用水安全、公共场所卫生、空气污染、流域生态及气候变化等环境相关风险因素的全面监测与评估。包含5个一级子系统。",
+      relations: ["数据供给→数据中台", "受赋能←食源性疾病智能应用", "受赋能←环境风险智能应用", "集成→统一应用门户"],
+      children: [
+        // 子系统2.1
+        {
+          id: "sys2_sub1",
+          name: "环境健康监测子系统",
+          type: "subsystem",
+          desc: "覆盖饮用水、污水、公共场所、空气污染、土壤粮食五大环境健康领域，以及综合预警、风险评估、应急处置、知识管理、协同管理等功能。",
+          children: [
+            {
+              id: "sys2_sub1_m1",
+              name: "饮用水监测",
+              type: "module",
+              desc: "依据GB5749-2022标准，对饮用水水质指标进行数据采集、审核上报和统计分析。",
+              children: [
+                { id: "sys2_sub1_m1_1", name: "监测点管理", type: "point", desc: "饮用水监测点的新增、修改、删除、查询。" },
+                { id: "sys2_sub1_m1_2", name: "水质指标数据采集", type: "function", desc: "包含微生物指标（总大肠菌群/耐热大肠菌群/大肠埃希氏菌/菌落总数）、毒理指标（砷/镉/铬/铅/汞/硒/氰化物/氟化物/硝酸盐/三氯甲烷等）、感官性状和一般化学指标、放射性指标、消毒剂指标（游离氯/二氧化氯/臭氧等）。" },
+                { id: "sys2_sub1_m1_3", name: "数据审核上报", type: "point", desc: "按GB5749-2022标准审核上报。" },
+                { id: "sys2_sub1_m1_4", name: "监测统计分析", type: "point", desc: "指标合格率统计、超标项目统计、地区对比分析。" },
+                { id: "sys2_sub1_m1_5", name: "监测数据展示", type: "point", desc: "列表/柱状图/折线图/饼图展示。" }
+              ]
+            },
+            {
+              id: "sys2_sub1_m2",
+              name: "污水监测",
+              type: "module",
+              desc: "监测污水中病原微生物指标，关联传染病暴发风险预警。",
+              children: [
+                { id: "sys2_sub1_m2_1", name: "监测点位管理", type: "point" },
+                { id: "sys2_sub1_m2_2", name: "污水样本采集与管理", type: "point" },
+                { id: "sys2_sub1_m2_3", name: "病原微生物指标检测", type: "function", desc: "新冠病毒、猴痘病毒、流感病毒、诺如病毒。" },
+                { id: "sys2_sub1_m2_4", name: "数据审核上报", type: "point" },
+                { id: "sys2_sub1_m2_5", name: "监测统计分析", type: "point" },
+                { id: "sys2_sub1_m2_6", name: "GIS空间分布展示", type: "point" }
+              ]
+            },
+            {
+              id: "sys2_sub1_m3",
+              name: "公共场所卫生监测",
+              type: "module",
+              desc: "对游泳场馆、宾馆酒店、美容美发场所、商场超市等公共场所进行卫生监测和动态评级。",
+              children: [
+                { id: "sys2_sub1_m3_1", name: "场所分类管理", type: "function", desc: "游泳场馆、宾馆酒店、美容美发场所、商场超市、其他公共场所。" },
+                { id: "sys2_sub1_m3_2", name: "卫生指标采集", type: "function", desc: "空气质量指标、水质指标（池水/淋浴水）、公用品消毒指标、从业人员健康指标。" },
+                { id: "sys2_sub1_m3_3", name: "数据审核上报", type: "point" },
+                { id: "sys2_sub1_m3_4", name: "动态评级", type: "point", desc: "卫生等级划分（卫生管理/从业人员/信息公示/卫生检测/禁烟/设施评分分级）。" },
+                { id: "sys2_sub1_m3_5", name: "监测统计分析", type: "point" },
+                { id: "sys2_sub1_m3_6", name: "监测数据展示", type: "point" }
+              ]
+            },
+            {
+              id: "sys2_sub1_m4",
+              name: "空气污染（室内外）监测",
+              type: "module",
+              desc: "对室内外空气质量指标进行监测，特别关注PM2.5及其多环芳烃和金属成分。",
+              children: [
+                { id: "sys2_sub1_m4_1", name: "监测点位管理", type: "point" },
+                { id: "sys2_sub1_m4_2", name: "空气质量指标采集", type: "function", desc: "PM2.5/PM10/SO2/CO/CO2/O3/NO2；PM2.5多环芳烃成分；PM2.5金属和类金属成分。" },
+                { id: "sys2_sub1_m4_3", name: "数据审核上报", type: "point" },
+                { id: "sys2_sub1_m4_4", name: "监测统计分析", type: "point" },
+                { id: "sys2_sub1_m4_5", name: "监测数据展示", type: "point" }
+              ]
+            },
+            {
+              id: "sys2_sub1_m5",
+              name: "土壤及粮食监测",
+              type: "module",
+              desc: "对土壤污染物和粮食安全指标进行监测。",
+              children: [
+                { id: "sys2_sub1_m5_1", name: "土壤监测点位管理", type: "point" },
+                { id: "sys2_sub1_m5_2", name: "土壤污染物指标采集", type: "function", desc: "重金属指标（镉/铅/铬/汞/砷等）、有机污染物、农药残留。" },
+                { id: "sys2_sub1_m5_3", name: "粮食安全监测", type: "point", desc: "粮食铅残留等安全指标监测。" },
+                { id: "sys2_sub1_m5_4", name: "数据审核上报", type: "point" },
+                { id: "sys2_sub1_m5_5", name: "监测统计分析", type: "point" },
+                { id: "sys2_sub1_m5_6", name: "监测数据展示", type: "point" }
+              ]
+            },
+            {
+              id: "sys2_sub1_m6",
+              name: "环境多因素综合预警监测",
+              type: "module",
+              desc: "实现对饮用水、污水、空气、土壤和人群健康等环境因素的实时监测，通过多源数据整合和分析建立风险预警机制。",
+              children: [
+                { id: "sys2_sub1_m6_1", name: "预警机制管理", type: "function", desc: "阈值预警（超标自动触发）、趋势预警（时间序列预测提前预警）、多因素联动预警（综合风险模型）。" },
+                { id: "sys2_sub1_m6_2", name: "饮用水监测预警", type: "function", desc: "GB5749-2022动态超标阈值，水源风险地图+人群健康联动，AI识别实验室原始记录异常。" },
+                { id: "sys2_sub1_m6_3", name: "污水传染病病原预警", type: "function", desc: "污水管网GIS布局结合，监控新冠/猴痘/流感/诺如浓度及空间扩散趋势，传染病暴发风险预警。" },
+                { id: "sys2_sub1_m6_4", name: "空气污染健康预警", type: "function", desc: "复合污染物指数模型，呼吸/心血管疾病高发区域预警，寒潮/热浪分级预警（黄/橙/红）。" },
+                { id: "sys2_sub1_m6_5", name: "土壤及四河流域综合预警", type: "function", desc: "重金属污染扩散模型，农业区粮食安全风险预警，流域生物标志物关联分析，生态修复触发预警。" }
+              ]
+            },
+            {
+              id: "sys2_sub1_m7",
+              name: "风险评估预测",
+              type: "module",
+              desc: "通过多因素综合分析，评估环境因素对人群健康的潜在风险。提供风险地图和风险报告。",
+              children: [
+                { id: "sys2_sub1_m7_1", name: "多因素综合分析", type: "point" },
+                { id: "sys2_sub1_m7_2", name: "环境因素健康潜在风险评估", type: "point" },
+                { id: "sys2_sub1_m7_3", name: "风险地图生成", type: "point" },
+                { id: "sys2_sub1_m7_4", name: "风险报告输出", type: "point" }
+              ]
+            },
+            {
+              id: "sys2_sub1_m8",
+              name: "智能应急处置",
+              type: "module",
+              desc: "提供环境健康风险的应急处置方案，支持应急响应的实时指挥和调度。",
+              children: [
+                { id: "sys2_sub1_m8_1", name: "应急预案管理", type: "point" },
+                { id: "sys2_sub1_m8_2", name: "资源调配方案", type: "point" },
+                { id: "sys2_sub1_m8_3", name: "处置流程指引", type: "point" },
+                { id: "sys2_sub1_m8_4", name: "实时指挥调度支持", type: "point" }
+              ]
+            },
+            {
+              id: "sys2_sub1_m9",
+              name: "监测知识管理",
+              type: "module",
+              desc: "提供环境健康相关的知识库检索功能，包括国标、实验方法、风险评估模型等。",
+              children: [
+                { id: "sys2_sub1_m9_1", name: "国标检索", type: "point" },
+                { id: "sys2_sub1_m9_2", name: "实验方法库", type: "point" },
+                { id: "sys2_sub1_m9_3", name: "风险评估模型库", type: "point" },
+                { id: "sys2_sub1_m9_4", name: "分类管理", type: "point" },
+                { id: "sys2_sub1_m9_5", name: "检索服务", type: "point" },
+                { id: "sys2_sub1_m9_6", name: "知识更新维护", type: "point" }
+              ]
+            },
+            {
+              id: "sys2_sub1_m10",
+              name: "监测协同管理",
+              type: "module",
+              desc: "通过多源数据整合，提供复合污染责任主体预测和区域健康风险可视化。",
+              children: [
+                { id: "sys2_sub1_m10_1", name: "复合污染责任主体预测", type: "function", desc: "PM2.5成分+周边企业排污数据+土壤污染网格监测数据。" },
+                { id: "sys2_sub1_m10_2", name: "区域健康风险热力图", type: "function", desc: "环境监测数据+医疗数据+社区调查数据多图层叠加。" }
+              ]
+            }
+          ]
+        },
+
+        // 子系统2.2
+        {
+          id: "sys2_sub2",
+          name: "食源性疾病监测子系统",
+          type: "subsystem",
+          desc: "支持对食源性疾病的监测，提供病例监测、暴发监测、化学污染物及有害因子监测、微生物及其致病因子监测等功能。",
+          relations: ["对接→国家食品安全风险评估平台", "对接→国家食源性疾病智能监测前置软件", "受赋能←食源性疾病智能应用"],
+          children: [
+            {
+              id: "sys2_sub2_m1",
+              name: "食源性疾病病例监测",
+              type: "module",
+              desc: "对食源性疾病病例的全面监测管理。",
+              children: [
+                { id: "sys2_sub2_m1_1", name: "监测任务管理", type: "function", desc: "我的监测任务、因病致死统计、可疑事件分析、预警信息展示。" },
+                { id: "sys2_sub2_m1_2", name: "监测数据管理", type: "function", desc: "数据导入（模板定义/批量导入导出）、数据采集（前置软件对接/哨点医院/报告医院）。" },
+                { id: "sys2_sub2_m1_3", name: "监测预警设置", type: "function", desc: "预警规则新建/修改/查看/搜索。" },
+                { id: "sys2_sub2_m1_4", name: "单增调查管理", type: "function", desc: "单增个案调查管理、单增对照调查管理。" },
+                { id: "sys2_sub2_m1_5", name: "病例监测管理", type: "function", desc: "聚集性病例管理（规则设置/自动生成档案/重点防控区域/防控任务清单）、确诊病例管理。" },
+                { id: "sys2_sub2_m1_6", name: "病例关联分析", type: "function", desc: "综合查询、综合关联分析、关联指标分析、病例相似度分析、病例透视分析、关联性分析。" },
+                { id: "sys2_sub2_m1_7", name: "监测统计分析（9类）", type: "function", desc: "病例信息/标本监测/病原体/病例质量/检测结果质量/聚集性病例/每月汇总/退回删除/审核通过统计。" },
+                { id: "sys2_sub2_m1_8", name: "病例监测展示", type: "function", desc: "列表/柱状图/折线图/饼图+导出功能。" },
+                { id: "sys2_sub2_m1_9", name: "数据对接集成", type: "function", desc: "对接国家食品安全风险评估平台食源性疾病病例监测子系统（病例/标本/检测信息传输）。" }
+              ]
+            },
+            {
+              id: "sys2_sub2_m2",
+              name: "食源性疾病暴发监测",
+              type: "module",
+              desc: "对食源性疾病暴发事件的全面监测管理。",
+              children: [
+                { id: "sys2_sub2_m2_1", name: "报告信息管理", type: "function", desc: "结案报告维护/流程引导/校验/审核。" },
+                { id: "sys2_sub2_m2_2", name: "暴发事件上报", type: "function", desc: "概况填写/校验/提交/审核。" },
+                { id: "sys2_sub2_m2_3", name: "报告信息审核", type: "function", desc: "审核+退回。" },
+                { id: "sys2_sub2_m2_4", name: "报告召回管理", type: "function", desc: "召回申请+审批。" },
+                { id: "sys2_sub2_m2_5", name: "报告查询服务", type: "function", desc: "报告查询+召回申请查询。" },
+                { id: "sys2_sub2_m2_6", name: "暴发风险评估", type: "function", desc: "实时监测+预警规则+实时预警。" },
+                { id: "sys2_sub2_m2_7", name: "监测统计分析（12类）", type: "function", desc: "监测点/地区/食品类别/致病因子/发生时间/场所类型/发病人数/引发因素/食品来源/年龄分类/退回删除/审核通过统计。" },
+                { id: "sys2_sub2_m2_8", name: "监测数据展示", type: "function", desc: "多图表形式+详细信息查看。" },
+                { id: "sys2_sub2_m2_9", name: "数据对接集成", type: "function", desc: "对接国家食品安全风险评估平台暴发事件子系统（结案报告互联互通交换）。" }
+              ]
+            },
+            {
+              id: "sys2_sub2_m3",
+              name: "化学污染物及有害因子监测",
+              type: "module",
+              desc: "对食品中化学污染物及有害因子的监测管理。",
+              children: [
+                { id: "sys2_sub2_m3_1", name: "监测服务主页", type: "function", desc: "计划完成情况可视化+待办任务。" },
+                { id: "sys2_sub2_m3_2", name: "样品数据管理", type: "function", desc: "条码扫描新建/手动新建/批量新建/样品信息维护/校验/提交/查询/导出。" },
+                { id: "sys2_sub2_m3_3", name: "检测信息管理", type: "function", desc: "污染物/二噁英/包装材料检测结果录入/提交/查看/审核。" },
+                { id: "sys2_sub2_m3_4", name: "数据召回管理", type: "function", desc: "样品信息召回、检测数据召回。" },
+                { id: "sys2_sub2_m3_5", name: "数据多维查询", type: "function", desc: "样品/检测/召回数据查询。" },
+                { id: "sys2_sub2_m3_6", name: "监测任务管理", type: "function", desc: "接收国家任务/监测计划定制/发布/分配/进度提醒。" },
+                { id: "sys2_sub2_m3_7", name: "监测统计分析（9类）", type: "function", desc: "技术机构/项目/食品类别/样品/任务完成/退回/区域/监测点/检测项目统计。" },
+                { id: "sys2_sub2_m3_8", name: "监测数据展示", type: "function" },
+                { id: "sys2_sub2_m3_9", name: "数据对接集成", type: "function" }
+              ]
+            },
+            {
+              id: "sys2_sub2_m4",
+              name: "微生物及其致病因子监测",
+              type: "module",
+              desc: "对食品中微生物及其致病因子的监测管理。",
+              children: [
+                { id: "sys2_sub2_m4_1", name: "样品管理与检测信息管理", type: "function" },
+                { id: "sys2_sub2_m4_2", name: "数据审核/召回/查询", type: "function" },
+                { id: "sys2_sub2_m4_3", name: "监测统计分析", type: "function" },
+                { id: "sys2_sub2_m4_4", name: "监测数据展示", type: "function" },
+                { id: "sys2_sub2_m4_5", name: "数据对接集成", type: "function" }
+              ]
+            },
+            {
+              id: "sys2_sub2_m5",
+              name: "系统对接",
+              type: "module",
+              desc: "与各子系统间的数据交互接口。"
+            }
+          ]
+        },
+
+        // 子系统2.3
+        {
+          id: "sys2_sub3",
+          name: "化学污染物监测子系统",
+          type: "subsystem",
+          desc: "已包含在食源性疾病监测子系统的化学污染物及有害因子监测模块中，对食品中化学污染物及有害因子进行专项监测。"
+        },
+
+        // 子系统2.4
+        {
+          id: "sys2_sub4",
+          name: "微生物监测子系统",
+          type: "subsystem",
+          desc: "已包含在食源性疾病监测子系统的微生物及其致病因子监测模块中，对食品中微生物及其致病因子进行专项监测。"
+        },
+
+        // 子系统2.5
+        {
+          id: "sys2_sub5",
+          name: "环境健康监测专题分析子系统",
+          type: "subsystem",
+          desc: "聚焦空气污染与健康影响的深度专题分析，包括暴露反应关系研究、环保气象数据分析和时空多图层叠加分析。",
+          children: [
+            {
+              id: "sys2_sub5_m1",
+              name: "空气污染与健康影响专题",
+              type: "module",
+              desc: "从住院量、门诊量、急救就诊量、人群死亡四个维度分析空气污染对健康的影响。",
+              children: [
+                { id: "sys2_sub5_m1_1", name: "空气污染物对住院量影响", type: "function", desc: "暴露反应关系、不同污染程度住院量及构成比变化、不同PM2.5浓度分级对住院量影响、重污染天气对住院量影响（呼吸/循环系统）。" },
+                { id: "sys2_sub5_m1_2", name: "空气污染物对门诊量影响", type: "function", desc: "暴露反应关系、不同污染程度门诊量及构成比变化、不同PM2.5浓度分级对门诊量影响、重污染天气对门诊量影响。" },
+                { id: "sys2_sub5_m1_3", name: "空气污染物对急救就诊量影响", type: "function", desc: "暴露反应关系、不同污染程度急救就诊量及变化分析、急救就诊量三间分布（性别/年龄/季节/地区）。" },
+                { id: "sys2_sub5_m1_4", name: "空气污染物对人群死亡影响", type: "function", desc: "暴露反应关系、人群死亡差异分析、人群死亡谱分析、死亡情况三间分布、死亡率比较分析。" }
+              ]
+            },
+            {
+              id: "sys2_sub5_m2",
+              name: "环保气象数据分析",
+              type: "module",
+              desc: "对环保监测数据和气象监测数据进行深度统计分析。",
+              children: [
+                { id: "sys2_sub5_m2_1", name: "环保监测数据分析", type: "function", desc: "PM2.5/PM10/SO2/CO/CO2/O3均值、四分位数、超标天数、超标率。" },
+                { id: "sys2_sub5_m2_2", name: "气象监测数据分析", type: "function", desc: "气压/降水量/湿度/日照/温度/风速统计分析。" },
+                { id: "sys2_sub5_m2_3", name: "PM2.5质量浓度统计", type: "function", desc: "月均值/均数/标准差/极值/百分位数。" },
+                { id: "sys2_sub5_m2_4", name: "PM2.5多环芳烃成分分析", type: "function", desc: "最大值/最小值/出现月份/对应浓度值/季度平均浓度。" },
+                { id: "sys2_sub5_m2_5", name: "PM2.5金属和类金属成分分析", type: "function", desc: "各监测点最大值/最小值/季度浓度构成比。" }
+              ]
+            },
+            {
+              id: "sys2_sub5_m3",
+              name: "时空分析",
+              type: "module",
+              desc: "气象因素时间分布和环境卫生指标多图层叠加分析。",
+              children: [
+                { id: "sys2_sub5_m3_1", name: "气象因素时间分布", type: "function", desc: "温度/湿度/降雨量/气压/风速极值统计分析。" },
+                { id: "sys2_sub5_m3_2", name: "环境卫生指标多图层叠加", type: "function", desc: "温度+湿度+降雨+气压+风速+PM10+PM2.5+CO+O3+SO2+NO2+饮用水全套指标多图层叠加展示。" }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+
+    // ===== 系统3: 人工智能应用平台 =====
+    {
+      id: "sys3",
+      name: "人工智能应用平台",
+      type: "system",
+      buildMode: "定制开发+成品软件",
+      desc: "依托疾控高质量数据集和大模型技术，为病媒监测和环境监测两大业务领域提供AI驱动的智能分析、预测预警和决策支持能力。其中大模型基础支撑平台（基础平台/训练平台/服务平台）为成品软件，其余为定制开发。",
+      relations: ["数据来源←数据中台", "赋能→病媒系统", "赋能→环境系统", "集成→统一应用门户"],
+      children: [
+        {
+          id: "sys3_m1",
+          name: "大模型基础支撑平台【成品软件】",
+          type: "module",
+          buildMode: "成品软件",
+          desc: "为AI智能体应用提供基础算力和模型服务支撑，包含三个子模块。",
+          children: [
+            {
+              id: "sys3_m1_1",
+              name: "大模型基础平台",
+              type: "function",
+              desc: "模型推理引擎、GPU资源调度、模型版本管理、基础算力基础设施。"
+            },
+            {
+              id: "sys3_m1_2",
+              name: "大模型训练平台",
+              type: "function",
+              desc: "数据预处理流水线、模型微调框架、训练任务调度、分布式训练支持、训练效果评估。"
+            },
+            {
+              id: "sys3_m1_3",
+              name: "大模型服务平台",
+              type: "function",
+              desc: "API网关、模型服务化管理、调用监控与计费、Prompt管理、RAG（检索增强生成）引擎。"
+            }
+          ]
+        },
+        {
+          id: "sys3_m2",
+          name: "病媒生物智能体（7项功能）",
+          type: "module",
+          buildMode: "定制开发",
+          desc: "实现病媒监测数据\"采-清-析-警-决\"全流程自动化，提升数据处理效率和预警准确率。",
+          relations: ["赋能→病媒生物与宿主动物监测系统"],
+          children: [
+            { id: "sys3_m2_1", name: "种群动态分析", type: "function", desc: "ARIMA/LSTM时间序列分析病媒密度季节消长趋势，预测未来3个月密度波动曲线（误差率≤10%）；K-Means聚类识别优势种群。" },
+            { id: "sys3_m2_2", name: "抗药性评估", type: "function", desc: "构建抗药性预测模型，输入杀虫剂类型/监测点地理信息/历史数据，预测耐药等级（敏感/中抗/高抗）。" },
+            { id: "sys3_m2_3", name: "病原携带风险分析", type: "function", desc: "建立风险评估模型，整合病原检测结果与宿主分布数据，关联规则挖掘识别高风险组合。" },
+            { id: "sys3_m2_4", name: "动态预警响应", type: "function", desc: "多维阈值动态设定（密度/季节/病原携带率/抗药性）；孤立森林算法异常模式识别；多渠道预警触达（弹窗/短信/APP）；预警响应≤15分钟；空间插值热力图（街道级精度）。" },
+            { id: "sys3_m2_5", name: "预警分级推送与处置闭环", type: "function", desc: "三级风险等级自动分类推送（附预警依据）；智能处置建议生成（如\"清除积水+空间喷雾\"）；基础知识库关联；处置进度跟踪；预警解除自动反馈。" },
+            { id: "sys3_m2_6", name: "风险预测评估", type: "function", desc: "密度预测（GBDT模型+气象+GIS，1-2月）；传播风险评估（\"密度-携带率-暴露\"关联模型）；抗药性演化预测（贝叶斯网络，1年基因频率变化）。" },
+            { id: "sys3_m2_7", name: "自然语言问答（NLQ）", type: "function", desc: "整合基础知识库（鉴别规范+方法规范），语音/文本双通道，语义理解精准回答，响应时间≤2秒。" },
+            { id: "sys3_m2_8", name: "自动生成专题报告", type: "function", desc: "自动提取数据+生成图表+文字分析，涵盖重点区域/风险点/建议措施，一键导出Word/Excel。" },
+            { id: "sys3_m2_9", name: "移动端智能辅助", type: "function", desc: "AI助手APP集成，现场拍照识别病媒种类，自动填写监测记录，实时校验数据逻辑性。" }
+          ]
+        },
+        {
+          id: "sys3_m3",
+          name: "食源性疾病监测预警智能应用（6项功能）",
+          type: "module",
+          buildMode: "定制开发",
+          desc: "构建集智能数据处理、自动风险预警、精准溯源分析、协同处置于一体的AI智能应用，实现\"早发现、早预警、早处置\"。",
+          relations: ["赋能→食源性疾病监测子系统"],
+          children: [
+            { id: "sys3_m3_1", name: "聚集性病例识别", type: "function", desc: "时空聚类算法自动识别同区域/相似症状/共同暴露聚集性病例；动态调整预警阈值；自定义预警规则。" },
+            { id: "sys3_m3_2", name: "风险预测模型", type: "function", desc: "LSTM时间序列预测（历史+气象+季节）；高风险区域及病原体类型预测；暴发风险等级划分；扩散风险评估（人口密度+交通枢纽）。" },
+            { id: "sys3_m3_3", name: "病原体溯源分析", type: "function", desc: "知识图谱关联（病例+供应链+基因数据）；传播链绘制；基因序列相似度对比；同源暴发源头快速定位。" },
+            { id: "sys3_m3_4", name: "自动生成处置建议", type: "function", desc: "标准化处置流程推送；历史案例智能匹配辅助决策。" },
+            { id: "sys3_m3_5", name: "动态监测大屏", type: "function", desc: "病例分布热力图（实时）、暴发事件趋势图、高风险食物TOP10排行、钻取分析支持。" },
+            { id: "sys3_m3_6", name: "智能报告生成", type: "function", desc: "周/月报自动生成、暴发事件专题报告、聚集性事件简报自动提取、文档格式导出。" }
+          ]
+        },
+        {
+          id: "sys3_m4",
+          name: "环境相关风险因素监测预警智能应用（12项功能）",
+          type: "module",
+          buildMode: "定制开发",
+          desc: "以\"全域感知-智能解析-动态预警-精准施策\"为核心，整合多源环境数据与健康数据，实现环境风险因素智能化监测与评估。",
+          relations: ["赋能→环境健康监测子系统"],
+          children: [
+            { id: "sys3_m4_1", name: "数据智能录入", type: "function", desc: "移动端APP数据采集；OCR识别纸质检测报告（准确率≥98%）；关键指标自动提取。" },
+            { id: "sys3_m4_2", name: "数据清洗标化", type: "function", desc: "异常值/缺失值自动识别；插值法/相似样本智能填充；跨区域跨时间维度标化。" },
+            { id: "sys3_m4_3", name: "饮用水安全监测", type: "function", desc: "实时风险评估（随机森林模型：水源类型+消毒方式+污染物浓度→致癌/非致癌风险）；趋势预测（LSTM模型+乡镇级风险热力图）。" },
+            { id: "sys3_m4_4", name: "污水病原监测", type: "function", desc: "疫情关联分析（Pearson系数+ARIMA模型，污水浓度↔哨点病例时序关联）；溯源追踪（污水管网GIS+空间聚类定位高值区）。" },
+            { id: "sys3_m4_5", name: "公共场所卫生监测", type: "function", desc: "健康风险映射（\"环境指标-健康效应\"模型）；动态预警（核心指标超限干预建议）；动态评级（卫生管理/从业人员/公示/检测/禁烟/设施评分分级）。" },
+            { id: "sys3_m4_6", name: "空气与气候健康影响监测", type: "function", desc: "污染物暴露评估（PM2.5日均暴露量→呼吸系统就诊峰值）；极端天气预警（GBDT模型，72小时前脆弱人群防护预警）。" },
+            { id: "sys3_m4_7", name: "四河流域综合监测", type: "function", desc: "跨介质风险传递（\"水体-土壤-作物\"污染链分析）；生态健康响应（肝癌发病率+空间自相关→高风险集聚区定位）。" },
+            { id: "sys3_m4_8", name: "预警信号触发（三级）", type: "function", desc: "一级阈值预警（超标即时触发）；二级趋势预警（ARIMA预测显著上升）；三级联动预警（多因素协同+健康权重→综合指数）。" },
+            { id: "sys3_m4_9", name: "精准干预建议", type: "function", desc: "饮用水超标→\"切换水源+强化消毒\"+氯投加量计算；空气污染→敏感人群防护提示+学校活动调整；气候变化→寒潮前物资发放+急诊床位预留。" },
+            { id: "sys3_m4_10", name: "智能报告生成", type: "function", desc: "日/周/月自动监测报告；趋势图+分布图+健康影响分析；自定义模板+可视化看板一键生成。" },
+            { id: "sys3_m4_11", name: "情景模拟推演", type: "function", desc: "政策效果预测（关闭污染源→降污幅度→减病幅度）。" },
+            { id: "sys3_m4_12", name: "移动智能助手", type: "function", desc: "采样扫码录入、异常拍照上传、离线缓存、个性化任务推送+进度跟踪。" }
+          ]
+        }
+      ]
+    }
+  ]
+};
+
+// ====== TREE RENDERING ======
+const allNodes = {};
+let activeNodeId = null;
+
+function flatten(node, parentPath) {
+  const path = parentPath ? parentPath + ' > ' + node.name : node.name;
+  allNodes[node.id] = { ...node, path };
+  if (node.children) node.children.forEach(c => flatten(c, path));
+}
+flatten(DATA, '');
+
+function countChildren(node) {
+  if (!node.children) return 0;
+  return node.children.reduce((s, c) => s + 1 + countChildren(c), 0);
+}
+
+function getDepthClass(depth) {
+  return 'd' + Math.min(depth, 4);
+}
+
+function renderTreeNode(node, depth, isOpen) {
+  const hasChildren = node.children && node.children.length > 0;
+  const childCount = countChildren(node);
+  const dc = getDepthClass(depth);
+  
+  const iconLabels = { system: 'S', subsystem: 'Sub', module: 'M', function: 'F', point: 'P' };
+  const iconLabel = iconLabels[node.type] || 'N';
+  
+  let html = `<div class="tree-node ${dc}" data-id="${node.id}">`;
+  html += `<div class="tree-label" data-id="${node.id}">`;
+  html += `<span class="tree-toggle ${hasChildren ? (isOpen ? 'open' : '') : 'leaf'}">&#9654;</span>`;
+  html += `<span class="tree-icon">${iconLabel}</span>`;
+  html += `<span class="tree-text">${node.name}</span>`;
+  if (childCount > 0) html += `<span class="tree-badge">${childCount}</span>`;
+  html += `</div>`;
+  
+  if (hasChildren) {
+    html += `<div class="tree-children" style="max-height:${isOpen ? '100000px' : '0px'};padding-left:${Math.min(depth+1,4)*12}px;">`;
+    node.children.forEach(c => { html += renderTreeNode(c, depth + 1, isOpen); });
+    html += `</div>`;
+  }
+  
+  html += `</div>`;
+  return html;
+}
+
+// Initially open first two levels
+function renderTree() {
+  let html = '';
+  if (DATA.children) {
+    DATA.children.forEach(sys => {
+      html += renderTreeNode(sys, 0, true);
+    });
+  }
+  document.getElementById('treeRoot').innerHTML = html;
+  bindTreeEvents();
+}
+
+function bindTreeEvents() {
+  document.querySelectorAll('.tree-label').forEach(label => {
+    label.addEventListener('click', (e) => {
+      const nodeId = label.dataset.id;
+      const node = allNodes[nodeId];
+      
+      // Toggle children
+      const parentNode = label.parentElement;
+      const childrenDiv = parentNode.querySelector(':scope > .tree-children');
+      const toggle = label.querySelector('.tree-toggle');
+      
+      if (childrenDiv) {
+        const isOpen = toggle.classList.contains('open');
+        if (isOpen) {
+          childrenDiv.style.maxHeight = '0px';
+          toggle.classList.remove('open');
+        } else {
+          childrenDiv.style.maxHeight = '100000px';
+          toggle.classList.add('open');
+        }
+      }
+      
+      // Set active
+      document.querySelectorAll('.tree-label.active').forEach(l => l.classList.remove('active'));
+      label.classList.add('active');
+      activeNodeId = nodeId;
+      
+      // Show detail
+      showDetail(node);
+    });
+  });
+}
+
+// ====== DETAIL PANEL ======
+function showDetail(node) {
+  const empty = document.getElementById('detailEmpty');
+  const content = document.getElementById('detailContent');
+  empty.style.display = 'none';
+  content.style.display = 'block';
+  
+  const typeLabels = { system: '系统', subsystem: '子系统', module: '模块', function: '功能', point: '功能点' };
+  const typeClasses = { system: 'type-system', subsystem: 'type-subsystem', module: 'type-module', function: 'type-function', point: 'type-point' };
+  
+  let html = '';
+  
+  // Breadcrumb
+  html += `<div class="detail-breadcrumb">${node.path.split(' > ').map((p,i,a) => i < a.length-1 ? `<span>${p}</span>` : p).join(' &gt; ')}</div>`;
+  
+  // Title
+  html += `<div class="detail-header">`;
+  html += `<div class="detail-title">${node.name}<span class="detail-type ${typeClasses[node.type] || ''}">${typeLabels[node.type] || ''}</span></div>`;
+  if (node.buildMode) {
+    html += `<div style="margin-top:6px;font-size:12px;color:var(--c-accent2);">建设方式：${node.buildMode}</div>`;
+  }
+  if (node.desc) {
+    html += `<div class="detail-desc">${node.desc}</div>`;
+  }
+  html += `</div>`;
+  
+  // Relations
+  if (node.relations && node.relations.length > 0) {
+    html += `<div class="rel-section">`;
+    html += `<div class="detail-section-title">&#128279; 关联关系</div>`;
+    html += `<div class="rel-tags">`;
+    node.relations.forEach(r => { html += `<span class="rel-tag">${r}</span>`; });
+    html += `</div></div>`;
+  }
+  
+  // Children
+  if (node.children && node.children.length > 0) {
+    html += `<div class="detail-section">`;
+    html += `<div class="detail-section-title">&#128193; 下级组成（${node.children.length}项）</div>`;
+    html += `<div class="detail-children">`;
+    node.children.forEach(c => {
+      const subCount = countChildren(c);
+      html += `<div class="detail-child-card" data-id="${c.id}">`;
+      html += `<div class="card-title"><span class="tree-icon" style="width:16px;height:16px;font-size:8px;margin:0;">${iconLabel(c.type)}</span>${c.name}</div>`;
+      if (subCount > 0) html += `<div class="card-count">${subCount} 个子项</div>`;
+      if (c.desc) html += `<div class="card-desc">${c.desc.substring(0, 80)}${c.desc.length > 80 ? '...' : ''}</div>`;
+      html += `</div>`;
+    });
+    html += `</div></div>`;
+  }
+  
+  content.innerHTML = html;
+  
+  // Bind child card clicks
+  content.querySelectorAll('.detail-child-card').forEach(card => {
+    card.addEventListener('click', () => {
+      const cid = card.dataset.id;
+      const cnode = allNodes[cid];
+      if (cnode) {
+        // Expand in tree
+        expandNodeInTree(cid);
+        showDetail(cnode);
+      }
+    });
+  });
+}
+
+function iconLabel(type) {
+  const m = { system: 'S', subsystem: 'Sub', module: 'M', function: 'F', point: 'P' };
+  return m[type] || 'N';
+}
+
+function expandNodeInTree(nodeId) {
+  const label = document.querySelector(`.tree-label[data-id="${nodeId}"]`);
+  if (label) {
+    document.querySelectorAll('.tree-label.active').forEach(l => l.classList.remove('active'));
+    label.classList.add('active');
+    
+    // Expand ancestors
+    let parent = label.parentElement.parentElement;
+    while (parent) {
+      if (parent.classList && parent.classList.contains('tree-children')) {
+        parent.style.maxHeight = '100000px';
+        const toggle = parent.previousElementSibling?.querySelector('.tree-toggle');
+        if (toggle) toggle.classList.add('open');
+      }
+      parent = parent.parentElement;
+    }
+    
+    label.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+}
+
+// ====== SEARCH ======
+document.getElementById('treeSearch').addEventListener('input', function() {
+  const query = this.value.trim().toLowerCase();
+  document.querySelectorAll('.tree-text').forEach(el => {
+    el.innerHTML = el.textContent; // Reset
+  });
+  
+  if (!query) return;
+  
+  const matchIds = new Set();
+  Object.values(allNodes).forEach(node => {
+    if (node.name.toLowerCase().includes(query) || (node.desc && node.desc.toLowerCase().includes(query))) {
+      matchIds.add(node.id);
+    }
+  });
+  
+  document.querySelectorAll('.tree-text').forEach(el => {
+    const text = el.textContent;
+    const idx = text.toLowerCase().indexOf(query);
+    if (idx >= 0) {
+      el.innerHTML = text.substring(0, idx) + '<span class="highlight">' + text.substring(idx, idx + query.length) + '</span>' + text.substring(idx + query.length);
+      const nodeId = el.parentElement.dataset.id;
+      if (nodeId && matchIds.has(nodeId)) {
+        expandNodeInTree(nodeId);
+      }
+    }
+  });
+});
+
+// ====== INIT ======
+renderTree();
+
+// Auto-click first system
+setTimeout(() => {
+  const firstLabel = document.querySelector('.tree-label[data-id="sys1"]');
+  if (firstLabel) firstLabel.click();
+}, 100);
+
+// ====== VIEW SWITCH: Tree ↔ Flow Diagram ======
+const btnFlow = document.getElementById('btnFlowMap');
+const btnTree = document.getElementById('btnTreeView');
+const treePanel = document.getElementById('treePanel');
+const treeViewContent = document.getElementById('treeViewContent');
+const flowView = document.getElementById('flowView');
+
+btnFlow.addEventListener('click', () => {
+  btnFlow.classList.add('active');
+  btnTree.classList.remove('active');
+  treeViewContent.style.display = 'none';
+  flowView.style.display = 'block';
+});
+
+btnTree.addEventListener('click', () => {
+  btnTree.classList.add('active');
+  btnFlow.classList.remove('active');
+  treeViewContent.style.display = 'flex';
+  flowView.style.display = 'none';
+});
+
+// ====== JUMP FROM FLOW DIAGRAM TO TREE NODE ======
+function jumpToNode(nodeId) {
+  // Switch to tree view first
+  if (btnTree && !btnTree.classList.contains('active')) {
+    btnTree.click();
+  }
+  // Wait for DOM transition then expand and select node
+  setTimeout(() => {
+    const node = allNodes[nodeId];
+    if (node) {
+      expandNodeInTree(nodeId);
+      showDetail(node);
+    }
+  }, 200);
+}
+</script>
+</body>
+</html>

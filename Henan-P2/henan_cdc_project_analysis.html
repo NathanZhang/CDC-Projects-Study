@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>河南省疾控中心综合监测预警智能应用平台 — 项目需求图谱</title>
+<style>
+:root {
+  --bg: #0f1117;
+  --card: #181b24;
+  --border: #2a2e3a;
+  --fg: #e8eaed;
+  --muted: #8b8fa3;
+  --accent1: #4fc3f7;
+  --accent2: #81c784;
+  --accent3: #ffb74d;
+  --accent4: #e57373;
+  --accent5: #ba68c8;
+  --accent6: #f06292;
+  --accent7: #4db6ac;
+  --glow1: rgba(79,195,247,.15);
+  --glow2: rgba(129,199,132,.15);
+  --glow3: rgba(255,183,77,.15);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: 'PingFang SC','Microsoft YaHei',sans-serif; background:var(--bg); color:var(--fg); line-height:1.6; overflow-x:hidden; }
+.header { text-align:center; padding:40px 20px 20px; position:relative; }
+.header h1 { font-size:1.8rem; background:linear-gradient(135deg,var(--accent1),var(--accent2),var(--accent3)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; margin-bottom:8px; }
+.header p { color:var(--muted); font-size:.95rem; }
+.badge-row { display:flex; justify-content:center; gap:12px; margin-top:16px; flex-wrap:wrap; }
+.badge { padding:4px 14px; border-radius:20px; font-size:.78rem; border:1px solid var(--border); color:var(--muted); cursor:pointer; transition:.3s; }
+.badge:hover { border-color:var(--accent1); color:var(--accent1); }
+.badge.active { background:rgba(79,195,247,.15); border-color:var(--accent1); color:var(--accent1); }
+
+.container { max-width:1400px; margin:0 auto; padding:20px; }
+
+/* Overview Cards */
+.overview { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:16px; margin-bottom:30px; }
+.overview-card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:20px; cursor:pointer; transition:.3s; position:relative; overflow:hidden; }
+.overview-card::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; }
+.overview-card:nth-child(1)::before { background:var(--accent1); }
+.overview-card:nth-child(2)::before { background:var(--accent2); }
+.overview-card:nth-child(3)::before { background:var(--accent3); }
+.overview-card:nth-child(4)::before { background:var(--accent4); }
+.overview-card:hover { transform:translateY(-3px); border-color:var(--accent1); box-shadow:0 8px 30px rgba(0,0,0,.3); }
+.overview-card .oc-icon { font-size:2rem; margin-bottom:8px; }
+.overview-card h3 { font-size:1.05rem; margin-bottom:6px; }
+.overview-card p { font-size:.82rem; color:var(--muted); }
+.overview-card .oc-count { position:absolute; top:16px; right:16px; font-size:1.8rem; font-weight:700; opacity:.15; }
+
+/* Tree Structure */
+.tree-section { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:24px; margin-bottom:24px; }
+.tree-section h2 { font-size:1.2rem; margin-bottom:16px; display:flex; align-items:center; gap:8px; }
+.tree-section h2 .dot { width:10px; height:10px; border-radius:50%; display:inline-block; }
+
+.tree { padding-left:0; list-style:none; }
+.tree ul { padding-left:24px; list-style:none; }
+.tree li { position:relative; padding:3px 0; }
+.tree li::before { content:''; position:absolute; left:-16px; top:0; bottom:0; width:1px; background:var(--border); }
+.tree li::after { content:''; position:absolute; left:-16px; top:14px; width:12px; height:1px; background:var(--border); }
+.tree > li::before, .tree > li::after { display:none; }
+
+.tree-node { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:6px; cursor:pointer; transition:.2s; font-size:.88rem; border:1px solid transparent; }
+.tree-node:hover { background:rgba(255,255,255,.05); border-color:var(--border); }
+.tree-node .arrow { font-size:.7rem; transition:transform .2s; color:var(--muted); display:inline-block; width:14px; text-align:center; }
+.tree-node .arrow.open { transform:rotate(90deg); }
+.tree-node .icon { font-size:.9rem; }
+.tree-node.l0 { font-weight:600; font-size:1rem; color:var(--accent1); }
+.tree-node.l1 { font-weight:500; color:var(--accent2); }
+.tree-node.l2 { color:var(--accent3); }
+.tree-node.l3 { color:var(--muted); font-size:.82rem; }
+
+.hidden { display:none; }
+
+/* Relationship Map */
+.relation-section { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:24px; margin-bottom:24px; }
+.relation-section h2 { font-size:1.2rem; margin-bottom:16px; }
+.relation-canvas { width:100%; height:500px; border-radius:8px; background:rgba(0,0,0,.3); }
+
+/* Detail Panel */
+.detail-overlay { position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,.6); z-index:100; display:none; align-items:center; justify-content:center; }
+.detail-overlay.show { display:flex; }
+.detail-panel { background:var(--card); border:1px solid var(--border); border-radius:16px; width:90%; max-width:700px; max-height:80vh; overflow-y:auto; padding:28px; position:relative; }
+.detail-panel .close-btn { position:absolute; top:12px; right:16px; background:none; border:none; color:var(--muted); font-size:1.4rem; cursor:pointer; }
+.detail-panel .close-btn:hover { color:var(--fg); }
+.detail-panel h3 { font-size:1.15rem; margin-bottom:12px; }
+.detail-panel .tag { display:inline-block; padding:2px 10px; border-radius:12px; font-size:.75rem; margin-right:6px; margin-bottom:6px; }
+.detail-panel ul { padding-left:20px; }
+.detail-panel li { font-size:.88rem; color:var(--muted); margin-bottom:4px; }
+
+/* Stats Bar */
+.stats-bar { display:flex; gap:20px; justify-content:center; margin:20px 0; flex-wrap:wrap; }
+.stat-item { text-align:center; }
+.stat-item .num { font-size:2rem; font-weight:700; }
+.stat-item .label { font-size:.78rem; color:var(--muted); }
+
+/* Tab Navigation */
+.tab-nav { display:flex; gap:4px; margin-bottom:20px; background:rgba(255,255,255,.03); border-radius:8px; padding:4px; }
+.tab-btn { padding:8px 18px; border:none; background:none; color:var(--muted); cursor:pointer; border-radius:6px; font-size:.88rem; transition:.2s; }
+.tab-btn.active { background:rgba(79,195,247,.12); color:var(--accent1); }
+.tab-btn:hover { color:var(--fg); }
+.tab-content { display:none; }
+.tab-content.active { display:block; }
+
+/* Module Cards */
+.module-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:16px; }
+.module-card { background:rgba(255,255,255,.02); border:1px solid var(--border); border-radius:10px; padding:16px; transition:.3s; }
+.module-card:hover { border-color:var(--accent1); transform:translateY(-2px); }
+.module-card h4 { font-size:.95rem; margin-bottom:8px; display:flex; align-items:center; gap:6px; }
+.module-card .func-list { font-size:.8rem; color:var(--muted); }
+.module-card .func-list span { display:inline-block; background:rgba(255,255,255,.05); padding:2px 8px; border-radius:4px; margin:2px; }
+
+/* Flow Diagram */
+.flow-container { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px; padding:20px; }
+.flow-box { padding:10px 16px; border-radius:8px; font-size:.85rem; text-align:center; border:1px solid; min-width:100px; }
+.flow-arrow { color:var(--muted); font-size:1.2rem; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width:6px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+
+@media(max-width:768px) {
+  .header h1 { font-size:1.3rem; }
+  .overview { grid-template-columns:1fr; }
+  .module-grid { grid-template-columns:1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>河南省疾控中心综合监测预警智能应用平台</h1>
+  <p>项目需求图谱 · 基于招标文件正文梳理</p>
+  <div class="badge-row">
+    <span class="badge active" onclick="filterTree('all')">全部</span>
+    <span class="badge" onclick="filterTree('env')">环境健康</span>
+    <span class="badge" onclick="filterTree('food')">食源性疾病</span>
+    <span class="badge" onclick="filterTree('chronic')">死因慢病伤害</span>
+    <span class="badge" onclick="filterTree('infra')">基础支撑</span>
+  </div>
+</div>
+
+<div class="container">
+  <!-- Stats -->
+  <div class="stats-bar">
+    <div class="stat-item"><div class="num" style="color:var(--accent1)">3</div><div class="label">子系统</div></div>
+    <div class="stat-item"><div class="num" style="color:var(--accent2)">18</div><div class="label">功能模块</div></div>
+    <div class="stat-item"><div class="num" style="color:var(--accent3)">80+</div><div class="label">子功能</div></div>
+    <div class="stat-item"><div class="num" style="color:var(--accent4)">1</div><div class="label">智能应用</div></div>
+    <div class="stat-item"><div class="num" style="color:var(--accent5)">4</div><div class="label">基础支撑体系</div></div>
+  </div>
+
+  <!-- Overview Cards -->
+  <div class="overview">
+    <div class="overview-card" onclick="showDetail('env')">
+      <div class="oc-icon">💧</div>
+      <h3>环境健康监测子系统</h3>
+      <p>涵盖饮用水、污水、公共场所、空气气候等环境因素监测，含综合数据分析与预警</p>
+      <div class="oc-count">10</div>
+    </div>
+    <div class="overview-card" onclick="showDetail('food')">
+      <div class="oc-icon">🍽️</div>
+      <h3>食源性疾病监测子系统</h3>
+      <p>病例监测、暴发监测、化学污染物及微生物致病因子监测与系统对接</p>
+      <div class="oc-count">5</div>
+    </div>
+    <div class="overview-card" onclick="showDetail('chronic')">
+      <div class="oc-icon">🏥</div>
+      <h3>死因·慢病·伤害综合监测预警子系统</h3>
+      <p>伤害监测、死因监测、肿瘤/心脑血管/慢阻肺/糖尿病登记报告与AI智能应用</p>
+      <div class="oc-count">7</div>
+    </div>
+    <div class="overview-card" onclick="showDetail('infra')">
+      <div class="oc-icon">⚙️</div>
+      <h3>基础支撑体系</h3>
+      <p>数据交换平台、统一门户、安全体系、标准规范体系等底层支撑</p>
+      <div class="oc-count">4</div>
+    </div>
+  </div>
+
+  <!-- Tab Nav -->
+  <div class="tab-nav">
+    <button class="tab-btn active" onclick="switchTab('tree')">📐 层级结构</button>
+    <button class="tab-btn" onclick="switchTab('module')">📦 模块总览</button>
+    <button class="tab-btn" onclick="switchTab('flow')">🔄 数据流向</button>
+    <button class="tab-btn" onclick="switchTab('relation')">🔗 关联关系</button>
+  </div>
+
+  <!-- Tab: Tree -->
+  <div class="tab-content active" id="tab-tree">
+    <div class="tree-section" data-cat="env">
+      <h2><span class="dot" style="background:var(--accent1)"></span> 环境健康监测子系统</h2>
+      <ul class="tree">
+        <li>
+          <span class="tree-node l0" onclick="toggle(this)"><span class="arrow">▶</span><span class="icon">💧</span> 2.1.1 饮用水及水质监测</span>
+          <ul class="hidden">
+            <li><span class="tree-node l1" onclick="toggle(this)"><span class="arrow">▶</span> 监测点管理</span>
+              <ul class="hidden">
+                <li><span class="tree-node l2">监测点/非监测点新增、修改、删除、查询</span></li>
+                <li><span class="tree-node l2">枯水期/丰水期监测计划制定与任务下发</span></li>
+              </ul>
+            </li>
+            <li><span class="tree-node l1" onclick="toggle(this)"><span class="arrow">▶</span> 水质监测数据管理</span>
+              <ul class="hidden">
+                <li><span class="tree-node l2">水源水/出厂水/末梢水/二次供水/常规/非常规指标</span></li>
+                <li><span class="tree-node l2">数据录入、导入、审核、退回、上报</span></li>
+                <li><span class="tree-node l2">超标数据自动标记与提醒</span></li>
+              </ul>
+            </li>
+            <li><span class="tree-node l1" onclick="toggle(this)"><span class="arrow">▶</span> 监测统计分析</span>
+              <ul class="hidden">
+                <li><span class="tree-node l2">各指标均值、标准差、超标率、合格率统计</span></li>
+                <li><span class="tree-node l2">地区/时间/水源类型多维对比</span></li>
+                <li><span class="tree-node l2">GIS地图空间展示</span></li>
+              </ul>
+            </li>
+            <li><span class="tree-node l1">健康风险评估</span></li>
+            <li><span class="tree-node l1">监测预警管理</span></li>
+            <li><span class="tree-node l1">监测知识管理</span></li>
+          </ul>
+        </li>
+        <li>
+          <span class="tree-node l0" onclick="toggle(this)"><span class="arrow">▶</span><span class="icon">🦠</span> 2.1.2 污水传染病病原监测</span>
+          <ul class="hidden">
+            <li><span class="tree-node l1" onclick="toggle(this)"><span class="arrow">▶</span> 监测点与采样管理</span>
+              <ul class="hidden">
+                <li><span class="tree-node l2">监测点布设与信息维护</span></li>
+                <li><span class="tree-node l2">采样计划制定、任务下达</span></li>
+                <li><span class="tree-node l2">采样记录管理（含视频/图片上传）</span></li>
+              </ul>
+            </li>
+            <li><span class="tree-node l1" onclick="toggle(this)"><span class="arrow">▶</span> 病原监测信息管理</span>
+              <ul class="hidden">
+                <li><span class="tree-node l2">新冠病毒监测（核酸检测/基因测序/测序文件）</span></li>
+                <li><span class="tree-node l2">猴痘监测信息管理</span></li>
+                <li><span class="tree-node l2">其他重点传染病病原监测</span></li>
+              </ul>
+            </li>
+            <li><span class="tree-node l1">数据统计分析（阳性率/加权浓度/GIS传播路径）</span></li>
+            <li><span class="tree-node l1">定量/定性预测模型、时空聚集模型</span></li>
+          </ul>
+        </li>
+        <li>
+          <span class="tree-node l0" onclick="toggle(this)"><span class="arrow">▶</span><span class="icon">🏛️</span> 2.1.3 公共场所健康危害因素监测</span>
+          <ul class="hidden">
+            <li><span class="tree-node l1">监测数据管理（基本信息/健康危害因素）</span></li>
+            <li><span class="tree-node l1">监测计划管理</span></li>
+            <li><span class="tree-node l1">监测任务管理</span></li>
+            <li><span class="tree-node l1">监测报告管理</span></li>
+            <li><span class="tree-node l1">风险预警管理（阈值触发预警）</span></li>
+            <li><span class="tree-node l1">监测知识管理</span></li>
+            <li><span class="tree-node l1">健康风险评估（致癌/非致癌风险评估）</span></li>
+            <li><span class="tree-node l1">监测统计分析（场所卫生/污染物/公共用品/集中空调）</span></li>
+          </ul>
+        </li>
+        <li>
+          <span class="tree-node l0" onclick="toggle(this)"><span class="arrow">▶</span><span class="icon">🌫️</span> 2.1.4 空气、气候与健康综合监测</span>
+          <ul class="hidden">
+            <li><span class="tree-node l1">监测数据管理（监测点/基础数据/日常监测/危害因素/专项调查）</span></li>
+            <li><span class="tree-node l1">监测报告管理</span></li>
+            <li><span class="tree-node l1">监测知识管理</span></li>
+            <li><span class="tree-node l1">风险预报预警</span></li>
+            <li><span class="tree-node l1">健康风险评估</span></li>
+            <li><span class="tree-node l1">监测数据统计</span></li>
+          </ul>
+        </li>
+        <li>
+          <span class="tree-node l0" onclick="toggle(this)"><span class="arrow">▶</span><span class="icon">📊</span> 2.1.5 环境健康综合数据分析</span>
+          <ul class="hidden">
+            <li><span class="tree-node l1">空气污染对人群健康影响分析（门诊/急救/死亡）</span></li>
+            <li><span class="tree-node l1">暴露-反应关系系数汇总</span></li>
+            <li><span class="tree-node l1">人群死亡差异/死亡谱分析</span></li>
+            <li><span class="tree-node l1">三间分布分析（时间/地区/人群）</span></li>
+            <li><span class="tree-node l1">环保监测数据分析（PM2.5/PM10/SO2/CO/O3等）</span></li>
+            <li><span class="tree-node l1">气象监测数据分析</span></li>
+            <li><span class="tree-node l1">PM2.5成分分析（多环芳烃/金属和类金属）</span></li>
+            <li><span class="tree-node l1">时空分析（气象分布/多图层叠加）</span></li>
+          </ul>
+        </li>
+        <li>
+          <span class="tree-node l0" onclick="toggle(this)"><span class="arrow">▶</span><span class="icon">🚨</span> 2.1.6 环境多因素综合预警监测</span>
+          <ul class="hidden">
+            <li><span class="tree-node l1">预警机制管理（阈值/趋势/多因素联动预警）</span></li>
+            <li><span class="tree-node l1">饮用水监测预警（GB5749-2022/AI识别校验）</span></li>
+            <li><span class="tree-node l1">污水传染病病原预警（GIS布局/病毒浓度/扩散趋势）</span></li>
+            <li><span class="tree-node l1">空气污染健康预警（复合污染物指数/分级预警）</span></li>
+            <li><span class="tree-node l1">土壤及四河流域综合预警（重金属扩散/生态修复）</span></li>
+          </ul>
+        </li>
+        <li><span class="tree-node l0"><span class="icon">📈</span> 2.1.7 风险评估预测（风险地图/风险报告）</span></li>
+        <li><span class="tree-node l0"><span class="icon">🚑</span> 2.1.8 智能应急处置（应急预案/资源调配/实时指挥）</span></li>
+        <li><span class="tree-node l0"><span class="icon">📚</span> 2.1.9 监测知识管理（国标/实验方法/风险评估模型）</span></li>
+        <li><span class="tree-node l0"><span class="icon">🤝</span> 2.1.10 监测协同管理（复合污染责任预测/风险热力图）</span></li>
+      </ul>
+    </div>
+
+    <div class="tree-section" data-cat="food">
+      <h2><span class="dot" style="background:var(--accent2)"></span> 食源性疾病监测子系统</h2>
+      <ul class="tree">
+        <li>
+          <span class="tree-node l0" onclick="toggle(this)"><span class="arrow">▶</span><span class="icon">🩺</span> 2.2.1 食源性疾病病例监测</span>
+          <ul class="hidden">
+            <li><span class="tree-node l1" onclick="toggle(this)"><span class="arrow">▶</span> 监测任务管理</span>
+              <ul class="hidden">
+                <li><span class="tree-node l2">我的监测任务</span></li>
+                <li><span class="tree-node l2">因病致死统计</span></li>
+                <li><span class="tree-node l2">可疑事件分析</span></li>
+                <li><span class="tree-node l2">预警信息展示</span></li>
+              </ul>
+            </li>
+            <li><span class="tree-node l1" onclick="toggle(this)"><span class="arrow">▶</span> 监测数据管理</span>
+              <ul class="hidden">
+                <li><span class="tree-node l2">数据导入（病例/检验结果模板）</span></li>
+                <li><span class="tree-node l2">数据采集（国家前置软件对接）</span></li>
+                <li><span class="tree-node l2">数据审核与上报</span></li>
+              </ul>
+            </li>
+            <li><span class="tree-node l1">监测预警设置</span></li>
+            <li><span class="tree-node l1">单增调查管理</span></li>
+            <li><span class="tree-node l1" onclick="toggle(this)"><span class="arrow">▶</span> 病例监测管理</span>
+              <ul class="hidden">
+                <li><span class="tree-node l2">聚集性病例管理（规则设置/档案管理/调查处理）</span></li>
+                <li><span class="tree-node l2">病例关联分析</span></li>
+              </ul>
+            </li>
+            <li><span class="tree-node l1">监测统计分析</span></li>
+            <li><span class="tree-node l1">病例监测展示</span></li>
+            <li><span class="tree-node l1">数据对接集成</span></li>
+          </ul>
+        </li>
+        <li>
+          <span class="tree-node l0" onclick="toggle(this)"><span class="arrow">▶</span><span class="icon">⚠️</span> 2.2.2 食源性疾病暴发监测</span>
+          <ul class="hidden">
+            <li><span class="tree-node l1">暴发事件上报</span></li>
+            <li><span class="tree-node l1">暴发事件管理</span></li>
+            <li><span class="tree-node l1">事件审核确认</span></li>
+            <li><span class="tree-node l1">结案报告管理</span></li>
+            <li><span class="tree-node l1">报告查询服务</span></li>
+            <li><span class="tree-node l1">暴发风险评估</span></li>
+            <li><span class="tree-node l1">监测统计分析</span></li>
+            <li><span class="tree-node l1">暴发监测展示</span></li>
+          </ul>
+        </li>
+        <li>
+          <span class="tree-node l0" onclick="toggle(this)"><span class="arrow">▶</span><span class="icon">⚗️</span> 2.2.3 化学污染物及有害因子监测</span>
+          <ul class="hidden">
+            <li><span class="tree-node l1">监测服务主页</span></li>
+            <li><span class="tree-node l1">采样信息管理</span></li>
+            <li><span class="tree-node l1">检测信息管理</span></li>
+            <li><span class="tree-node l1">数据召回管理</span></li>
+            <li><span class="tree-node l1">数据多维查询</span></li>
+            <li><span class="tree-node l1">监测信息定制</span></li>
+            <li><span class="tree-node l1">监测统计分析</span></li>
+          </ul>
+        </li>
+        <li>
+          <span class="tree-node l0" onclick="toggle(this)"><span class="arrow">▶</span><span class="icon">🔬</span> 2.2.4 微生物及其致病因子监测</span>
+          <ul class="hidden">
+            <li><span class="tree-node l1">监测服务主页</span></li>
+            <li><span class="tree-node l1">采样信息管理</span></li>
+            <li><span class="tree-node l1">监测数据管理（菌株/阳性菌株/耐药信息）</span></li>
+            <li><span class="tree-node l1">监测数据查询</span></li>
+            <li><span class="tree-node l1">数据召回管理</span></li>
+            <li><span class="tree-node l1">监测信息定制</span></li>
+            <li><span class="tree-node l1">监测统计分析</span></li>
+            <li><span class="tree-node l1">数据对接集成</span></li>
+          </ul>
+        </li>
+        <li>
+          <span class="tree-node l0" onclick="toggle(this)"><span class="arrow">▶</span><span class="icon">🔗</span> 2.2.5 系统对接</span>
+          <ul class="hidden">
+            <li><span class="tree-node l1">统一门户集成</span></li>
+            <li><span class="tree-node l1">国家食品安全风险评估平台对接</span></li>
+          </ul>
+        </li>
+      </ul>
+    </div>
+
+    <div class="tree-section" data-cat="chronic">
+      <h2><span class="dot" style="background:var(--accent3)"></span> 死因·慢病·伤害综合监测预警子系统</h2>
+      <ul class="tree">
+        <li>
+          <span class="tree-node l0" onclick="toggle(this)"><span class="arrow">▶</span><span class="icon">🩹</span> 2.3.1 伤害监测</span>
+          <ul class="hidden">
+            <li><span class="tree-node l1">伤害病例报告管理</span></li>
+            <li><span class="tree-node l1">行为危险因素调查</span></li>
+            <li><span class="tree-node l1">伤害监测报告管理</span></li>
+            <li><span class="tree-node l1">伤害信息核实与补报</span></li>
+            <li><span class="tree-node l1">伤害漏报调查</span></li>
+            <li><span class="tree-node l1">儿童伤害监测管理</span></li>
+            <li><span class="tree-node l1">住院伤害监测管理</span></li>
+            <li><span class="tree-node l1">伤害监测资料管理</span></li>
+            <li><span class="tree-node l1">产品伤害监测管理</span></li>
+            <li><span class="tree-node l1">伤害监测绩效考核</span></li>
+            <li><span class="tree-node l1">伤害统计分析管理</span></li>
+          </ul>
+        </li>
+        <li>
+          <span class="tree-node l0" onclick="toggle(this)"><span class="arrow">▶</span><span class="icon">📜</span> 2.3.2 死因监测</span>
+          <ul class="hidden">
+            <li><span class="tree-node l1">死因报告登记（HIS系统对接）</span></li>
+            <li><span class="tree-node l1">死亡报告管理（跨系统关联）</span></li>
+            <li><span class="tree-node l1">报告审核管理</span></li>
+            <li><span class="tree-node l1">报告报废管理</span></li>
+            <li><span class="tree-node l1">死亡证明打印</span></li>
+            <li><span class="tree-node l1">无名尸卡管理</span></li>
+            <li><span class="tree-node l1">死亡信息核对（公安/民政/妇幼对接）</span></li>
+            <li><span class="tree-node l1">死亡报告抽查</span></li>
+            <li><span class="tree-node l1">死亡漏报调查</span></li>
+            <li><span class="tree-node l1">死因简报管理</span></li>
+            <li><span class="tree-node l1">异常数据审核</span></li>
+            <li><span class="tree-node l1">监测统计分析</span></li>
+            <li><span class="tree-node l1">AI审卡</span></li>
+          </ul>
+        </li>
+        <li>
+          <span class="tree-node l0" onclick="toggle(this)"><span class="arrow">▶</span><span class="icon">🎗️</span> 2.3.3 肿瘤发病监测</span>
+          <ul class="hidden">
+            <li><span class="tree-node l1">肿瘤发病登记</span></li>
+            <li><span class="tree-node l1">登记资料整理（查重/补报/随访）</span></li>
+            <li><span class="tree-node l1">肿瘤发病审核</span></li>
+            <li><span class="tree-node l1">发病统计（发病率/标化率/累积率）</span></li>
+            <li><span class="tree-node l1">肿瘤预警分析</span></li>
+            <li><span class="tree-node l1">时间序列分析趋势预测</span></li>
+            <li><span class="tree-node l1">肿瘤专题分析（生存率/多因素/地图）</span></li>
+          </ul>
+        </li>
+        <li>
+          <span class="tree-node l0" onclick="toggle(this)"><span class="arrow">▶</span><span class="icon">❤️</span> 2.3.4 心脑血管事件监测</span>
+          <ul class="hidden">
+            <li><span class="tree-node l1">发病报告卡录入及管理</span></li>
+            <li><span class="tree-node l1">死亡补发</span></li>
+            <li><span class="tree-node l1">监测报告管理</span></li>
+            <li><span class="tree-node l1">报告单位及人员管理</span></li>
+            <li><span class="tree-node l1">监测资料管理</span></li>
+            <li><span class="tree-node l1">监测病例随访</span></li>
+            <li><span class="tree-node l1">监测数据展示（地图/年龄性别/症状/病种）</span></li>
+            <li><span class="tree-node l1">数据专题分析</span></li>
+          </ul>
+        </li>
+        <li>
+          <span class="tree-node l0" onclick="toggle(this)"><span class="arrow">▶</span><span class="icon">🫁</span> 2.3.5 慢阻肺患者登记报告</span>
+          <ul class="hidden">
+            <li><span class="tree-node l1">报告卡管理</span></li>
+            <li><span class="tree-node l1">报告机构管理</span></li>
+            <li><span class="tree-node l1">个案信息查询</span></li>
+            <li><span class="tree-node l1">病例随访管理</span></li>
+          </ul>
+        </li>
+        <li>
+          <span class="tree-node l0" onclick="toggle(this)"><span class="arrow">▶</span><span class="icon">💉</span> 2.3.6 糖尿病患者登记报告</span>
+          <ul class="hidden">
+            <li><span class="tree-node l1">报告卡管理</span></li>
+            <li><span class="tree-node l1">报告机构管理</span></li>
+            <li><span class="tree-node l1">个案信息查询</span></li>
+            <li><span class="tree-node l1">病例随访管理</span></li>
+          </ul>
+        </li>
+        <li>
+          <span class="tree-node l0" onclick="toggle(this)"><span class="arrow">▶</span><span class="icon">🤖</span> 死因·慢病·伤害综合监测预警智能应用</span>
+          <ul class="hidden">
+            <li><span class="tree-node l1">伤害监测报告智能逻辑校验</span></li>
+            <li><span class="tree-node l1">死因监测报告智能逻辑校验</span></li>
+            <li><span class="tree-node l1">死亡漏报调查智能逻辑校验</span></li>
+            <li><span class="tree-node l1">儿童伤害监测报告智能逻辑校验</span></li>
+            <li><span class="tree-node l1">产品伤害监测报告智能逻辑校验</span></li>
+            <li><span class="tree-node l1">AI审卡（死因报告）</span></li>
+          </ul>
+        </li>
+      </ul>
+    </div>
+
+    <div class="tree-section" data-cat="infra">
+      <h2><span class="dot" style="background:var(--accent5)"></span> 基础支撑体系</h2>
+      <ul class="tree">
+        <li>
+          <span class="tree-node l0"><span class="icon">🔄</span> 数据交换平台（国家/省级系统对接）</span>
+        </li>
+        <li>
+          <span class="tree-node l0"><span class="icon">🌐</span> 统一门户集成</span>
+        </li>
+        <li>
+          <span class="tree-node l0"><span class="icon">🔒</span> 安全体系（等保合规/数据加密/权限管控）</span>
+        </li>
+        <li>
+          <span class="tree-node l0"><span class="icon">📋</span> 标准规范体系（数据标准/接口规范/编码体系）</span>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Tab: Module -->
+  <div class="tab-content" id="tab-module">
+    <div class="module-grid">
+      <!-- 环境健康 -->
+      <div class="module-card" style="border-left:3px solid var(--accent1)">
+        <h4>💧 饮用水及水质监测</h4>
+        <div class="func-list">
+          <span>监测点管理</span><span>水质数据管理</span><span>枯水期/丰水期监测</span><span>超标标记</span><span>多维统计</span><span>GIS展示</span><span>健康风险评估</span><span>预警管理</span><span>知识管理</span>
+        </div>
+      </div>
+      <div class="module-card" style="border-left:3px solid var(--accent1)">
+        <h4>🦠 污水传染病病原监测</h4>
+        <div class="func-list">
+          <span>监测点布设</span><span>采样计划</span><span>新冠病毒检测</span><span>猴痘监测</span><span>基因测序</span><span>阳性率统计</span><span>GIS传播路径</span><span>预测模型</span><span>时空聚集</span>
+        </div>
+      </div>
+      <div class="module-card" style="border-left:3px solid var(--accent1)">
+        <h4>🏛️ 公共场所健康危害因素监测</h4>
+        <div class="func-list">
+          <span>危害因素管理</span><span>监测计划</span><span>任务管理</span><span>报告管理</span><span>阈值预警</span><span>致癌/非致癌评估</span><span>集中空调监测</span><span>公共用品监测</span>
+        </div>
+      </div>
+      <div class="module-card" style="border-left:3px solid var(--accent1)">
+        <h4>🌫️ 空气气候与健康综合监测</h4>
+        <div class="func-list">
+          <span>监测点管理</span><span>日常监测</span><span>危害因素调查</span><span>专项调查</span><span>报告管理</span><span>预报预警</span><span>健康风险评估</span>
+        </div>
+      </div>
+      <div class="module-card" style="border-left:3px solid var(--accent1)">
+        <h4>📊 环境健康综合数据分析</h4>
+        <div class="func-list">
+          <span>门诊量影响分析</span><span>急救就诊量分析</span><span>暴露-反应关系</span><span>死亡差异分析</span><span>死亡谱分析</span><span>环保数据分析</span><span>气象数据分析</span><span>PM2.5成分分析</span><span>时空分析</span>
+        </div>
+      </div>
+      <div class="module-card" style="border-left:3px solid var(--accent1)">
+        <h4>🚨 环境多因素综合预警监测</h4>
+        <div class="func-list">
+          <span>阈值预警</span><span>趋势预警</span><span>多因素联动</span><span>饮用水预警(GB5749)</span><span>AI校验</span><span>污水病原预警</span><span>空气污染分级预警</span><span>土壤重金属预警</span><span>流域生态预警</span>
+        </div>
+      </div>
+      <div class="module-card" style="border-left:3px solid var(--accent1)">
+        <h4>📈 风险评估预测</h4>
+        <div class="func-list">
+          <span>多因素综合分析</span><span>风险地图</span><span>风险报告</span>
+        </div>
+      </div>
+      <div class="module-card" style="border-left:3px solid var(--accent1)">
+        <h4>🚑 智能应急处置</h4>
+        <div class="func-list">
+          <span>应急预案</span><span>资源调配</span><span>处置流程</span><span>实时指挥调度</span>
+        </div>
+      </div>
+      <!-- 食源性疾病 -->
+      <div class="module-card" style="border-left:3px solid var(--accent2)">
+        <h4>🩺 食源性疾病病例监测</h4>
+        <div class="func-list">
+          <span>任务管理</span><span>数据导入导出</span><span>国家前置软件对接</span><span>预警设置</span><span>聚集性病例</span><span>病例关联</span><span>统计分析</span><span>监测展示</span>
+        </div>
+      </div>
+      <div class="module-card" style="border-left:3px solid var(--accent2)">
+        <h4>⚠️ 食源性疾病暴发监测</h4>
+        <div class="func-list">
+          <span>暴发事件上报</span><span>事件管理</span><span>审核确认</span><span>结案报告</span><span>暴发风险评估</span><span>监测点统计</span><span>年龄分类统计</span><span>食品来源地图</span>
+        </div>
+      </div>
+      <div class="module-card" style="border-left:3px solid var(--accent2)">
+        <h4>⚗️ 化学污染物及有害因子监测</h4>
+        <div class="func-list">
+          <span>采样信息</span><span>检测信息</span><span>数据召回</span><span>多维查询</span><span>频数分布</span><span>超标分布</span><span>监测定制</span>
+        </div>
+      </div>
+      <div class="module-card" style="border-left:3px solid var(--accent2)">
+        <h4>🔬 微生物及其致病因子监测</h4>
+        <div class="func-list">
+          <span>菌株管理</span><span>阳性菌株</span><span>耐药信息</span><span>噬菌体信息</span><span>扩增子信息</span><span>国家平台对接</span>
+        </div>
+      </div>
+      <!-- 死因慢病伤害 -->
+      <div class="module-card" style="border-left:3px solid var(--accent3)">
+        <h4>🩹 伤害监测</h4>
+        <div class="func-list">
+          <span>病例报告</span><span>行为危险因素</span><span>漏报调查</span><span>儿童伤害</span><span>住院伤害</span><span>产品伤害</span><span>绩效考核</span><span>统计分析</span>
+        </div>
+      </div>
+      <div class="module-card" style="border-left:3px solid var(--accent3)">
+        <h4>📜 死因监测</h4>
+        <div class="func-list">
+          <span>HIS对接</span><span>跨系统关联</span><span>报告审核</span><span>死亡证明打印</span><span>无名尸卡</span><span>信息核对</span><span>漏报调查</span><span>AI审卡</span>
+        </div>
+      </div>
+      <div class="module-card" style="border-left:3px solid var(--accent3)">
+        <h4>🎗️ 肿瘤发病监测</h4>
+        <div class="func-list">
+          <span>发病登记</span><span>查重补报</span><span>随访</span><span>发病率统计</span><span>预警分析</span><span>趋势预测</span><span>专题分析</span><span>多因素分析</span>
+        </div>
+      </div>
+      <div class="module-card" style="border-left:3px solid var(--accent3)">
+        <h4>❤️ 心脑血管事件监测</h4>
+        <div class="func-list">
+          <span>发病报告卡</span><span>死亡补发</span><span>病例随访</span><span>地图展示</span><span>年龄性别统计</span><span>症状统计</span><span>病种统计</span>
+        </div>
+      </div>
+      <div class="module-card" style="border-left:3px solid var(--accent3)">
+        <h4>🫁 慢阻肺患者登记报告</h4>
+        <div class="func-list">
+          <span>报告卡管理</span><span>机构管理</span><span>个案查询</span><span>随访管理</span>
+        </div>
+      </div>
+      <div class="module-card" style="border-left:3px solid var(--accent3)">
+        <h4>💉 糖尿病患者登记报告</h4>
+        <div class="func-list">
+          <span>报告卡管理</span><span>机构管理</span><span>个案查询</span><span>随访管理</span>
+        </div>
+      </div>
+      <div class="module-card" style="border-left:3px solid var(--accent5)">
+        <h4>🤖 综合监测预警智能应用</h4>
+        <div class="func-list">
+          <span>伤害报告校验</span><span>死因报告校验</span><span>漏报调查校验</span><span>儿童伤害校验</span><span>产品伤害校验</span><span>AI审卡</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab: Flow -->
+  <div class="tab-content" id="tab-flow">
+    <div class="tree-section">
+      <h2>🔄 核心数据流向</h2>
+      <div class="flow-container" style="flex-direction:column;gap:20px;">
+        <!-- 数据采集层 -->
+        <div style="text-align:center;width:100%">
+          <div style="color:var(--accent1);font-size:.85rem;margin-bottom:8px;font-weight:600">📡 数据采集层</div>
+          <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap">
+            <div class="flow-box" style="border-color:var(--accent1);color:var(--accent1)">饮用水监测点</div>
+            <div class="flow-box" style="border-color:var(--accent1);color:var(--accent1)">污水监测点</div>
+            <div class="flow-box" style="border-color:var(--accent1);color:var(--accent1)">空气质量站</div>
+            <div class="flow-box" style="border-color:var(--accent1);color:var(--accent1)">公共场所</div>
+            <div class="flow-box" style="border-color:var(--accent2);color:var(--accent2)">医疗机构</div>
+            <div class="flow-box" style="border-color:var(--accent3);color:var(--accent3)">医院HIS</div>
+            <div class="flow-box" style="border-color:var(--accent3);color:var(--accent3)">社区调查</div>
+          </div>
+        </div>
+        <div style="text-align:center;color:var(--muted);font-size:1.5rem">⬇</div>
+        <!-- 数据传输层 -->
+        <div style="text-align:center;width:100%">
+          <div style="color:var(--accent5);font-size:.85rem;margin-bottom:8px;font-weight:600">🔗 数据传输与交换层</div>
+          <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap">
+            <div class="flow-box" style="border-color:var(--accent5);color:var(--accent5)">国家前置软件</div>
+            <div class="flow-box" style="border-color:var(--accent5);color:var(--accent5)">数据交换平台</div>
+            <div class="flow-box" style="border-color:var(--accent5);color:var(--accent5)">统一门户集成</div>
+            <div class="flow-box" style="border-color:var(--accent5);color:var(--accent5)">外部系统对接</div>
+          </div>
+        </div>
+        <div style="text-align:center;color:var(--muted);font-size:1.5rem">⬇</div>
+        <!-- 业务处理层 -->
+        <div style="text-align:center;width:100%">
+          <div style="color:var(--accent2);font-size:.85rem;margin-bottom:8px;font-weight:600">⚙️ 业务处理层</div>
+          <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap">
+            <div class="flow-box" style="border-color:var(--accent1);color:var(--accent1)">环境健康监测</div>
+            <div class="flow-box" style="border-color:var(--accent2);color:var(--accent2)">食源性疾病监测</div>
+            <div class="flow-box" style="border-color:var(--accent3);color:var(--accent3)">死因慢病伤害监测</div>
+          </div>
+        </div>
+        <div style="text-align:center;color:var(--muted);font-size:1.5rem">⬇</div>
+        <!-- 分析预警层 -->
+        <div style="text-align:center;width:100%">
+          <div style="color:var(--accent4);font-size:.85rem;margin-bottom:8px;font-weight:600">🧠 分析与预警层</div>
+          <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap">
+            <div class="flow-box" style="border-color:var(--accent4);color:var(--accent4)">综合数据分析</div>
+            <div class="flow-box" style="border-color:var(--accent4);color:var(--accent4)">多因素预警</div>
+            <div class="flow-box" style="border-color:var(--accent4);color:var(--accent4)">风险评估预测</div>
+            <div class="flow-box" style="border-color:var(--accent5);color:var(--accent5)">AI智能校验</div>
+          </div>
+        </div>
+        <div style="text-align:center;color:var(--muted);font-size:1.5rem">⬇</div>
+        <!-- 应用输出层 -->
+        <div style="text-align:center;width:100%">
+          <div style="color:var(--accent7);font-size:.85rem;margin-bottom:8px;font-weight:600">📊 应用输出层</div>
+          <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap">
+            <div class="flow-box" style="border-color:var(--accent7);color:var(--accent7)">GIS可视化</div>
+            <div class="flow-box" style="border-color:var(--accent7);color:var(--accent7)">风险地图</div>
+            <div class="flow-box" style="border-color:var(--accent7);color:var(--accent7)">预警通知</div>
+            <div class="flow-box" style="border-color:var(--accent7);color:var(--accent7)">应急处置</div>
+            <div class="flow-box" style="border-color:var(--accent7);color:var(--accent7)">统计报告</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab: Relation -->
+  <div class="tab-content" id="tab-relation">
+    <div class="tree-section">
+      <h2>🔗 系统间关联关系</h2>
+      <canvas id="relationCanvas" class="relation-canvas"></canvas>
+      <div style="margin-top:16px;">
+        <h3 style="font-size:1rem;margin-bottom:12px;">关键关联说明</h3>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px;">
+          <div style="background:rgba(255,255,255,.03);border-radius:8px;padding:12px;">
+            <div style="color:var(--accent1);font-size:.85rem;font-weight:600;margin-bottom:4px;">💧↔🫁 饮用水 ↔ 慢阻肺</div>
+            <div style="font-size:.8rem;color:var(--muted)">饮用水水质数据与慢阻肺发病关联分析，评估水质对呼吸系统疾病影响</div>
+          </div>
+          <div style="background:rgba(255,255,255,.03);border-radius:8px;padding:12px;">
+            <div style="color:var(--accent1);font-size:.85rem;font-weight:600;">🌫️↔❤️ 空气污染 ↔ 心脑血管</div>
+            <div style="font-size:.8rem;color:var(--muted)">空气污染物(PM2.5等)与心脑血管事件关联，寒潮/热浪分级预警</div>
+          </div>
+          <div style="background:rgba(255,255,255,.03);border-radius:8px;padding:12px;">
+            <div style="color:var(--accent2);font-size:.85rem;font-weight:600;">🦠↔🍽️ 污水病原 ↔ 食源性疾病</div>
+            <div style="font-size:.8rem;color:var(--muted)">污水病原监测数据与食源性疾病暴发联动预警</div>
+          </div>
+          <div style="background:rgba(255,255,255,.03);border-radius:8px;padding:12px;">
+            <div style="color:var(--accent3);font-size:.85rem;font-weight:600;">📜↔🎗️ 死因 ↔ 肿瘤</div>
+            <div style="font-size:.8rem;color:var(--muted)">死亡报告卡自动关联肿瘤发病登记卡，死因与发病数据交叉验证</div>
+          </div>
+          <div style="background:rgba(255,255,255,.03);border-radius:8px;padding:12px;">
+            <div style="color:var(--accent3);font-size:.85rem;font-weight:600;">📜↔🩹 死因 ↔ 伤害</div>
+            <div style="font-size:.8rem;color:var(--muted)">伤害致死案例自动关联死亡报告，死亡报告卡关联伤害监测数据</div>
+          </div>
+          <div style="background:rgba(255,255,255,.03);border-radius:8px;padding:12px;">
+            <div style="color:var(--accent3);font-size:.85rem;font-weight:600;">❤️↔🫁↔💉 心脑血管 ↔ 慢阻肺 ↔ 糖尿病</div>
+            <div style="font-size:.8rem;color:var(--muted)">慢病共病关联，心脑血管事件与慢阻肺、糖尿病交叉关联分析</div>
+          </div>
+          <div style="background:rgba(255,255,255,.03);border-radius:8px;padding:12px;">
+            <div style="color:var(--accent1);font-size:.85rem;font-weight:600;">💧↔🚨 饮用水 ↔ 综合预警</div>
+            <div style="font-size:.8rem;color:var(--muted)">饮用水超标数据触发环境多因素综合预警，关联人群健康数据</div>
+          </div>
+          <div style="background:rgba(255,255,255,.03);border-radius:8px;padding:12px;">
+            <div style="color:var(--accent5);font-size:.85rem;font-weight:600;">🤖 AI智能应用 ↔ 全系统</div>
+            <div style="font-size:.8rem;color:var(--muted)">AI逻辑校验覆盖伤害/死因/产品伤害/儿童伤害等报告，智能审卡</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Detail Overlay -->
+<div class="detail-overlay" id="detailOverlay" onclick="if(event.target===this)closeDetail()">
+  <div class="detail-panel">
+    <button class="close-btn" onclick="closeDetail()">✕</button>
+    <div id="detailContent"></div>
+  </div>
+</div>
+
+<script>
+// Toggle tree nodes
+function toggle(el) {
+  const ul = el.nextElementSibling;
+  const arrow = el.querySelector('.arrow');
+  if (ul && ul.tagName === 'UL') {
+    ul.classList.toggle('hidden');
+    if (arrow) arrow.classList.toggle('open');
+  }
+}
+
+// Filter by category
+function filterTree(cat) {
+  document.querySelectorAll('.badge').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+  document.querySelectorAll('.tree-section').forEach(s => {
+    if (cat === 'all') {
+      s.style.display = '';
+    } else {
+      s.style.display = s.dataset.cat === cat ? '' : 'none';
+    }
+  });
+}
+
+// Tab switching
+function switchTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('tab-' + tab).classList.add('active');
+  if (tab === 'relation') drawRelation();
+}
+
+// Detail panel
+const detailData = {
+  env: {
+    title: '💧 环境健康监测子系统',
+    tags: ['10个功能模块','饮用水','污水','公共场所','空气气候','综合分析','预警','评估','应急','知识','协同'],
+    desc: '实现对饮用水、污水、公共场所、空气、气候等环境因素的实时监测与数据采集，通过多源数据整合分析建立风险预警机制，及时发现潜在环境健康风险。',
+    items: [
+      '饮用水及水质监测：枯水期/丰水期监测、水质指标全覆盖(GB5749-2022)、健康风险评估',
+      '污水传染病病原监测：新冠病毒/猴痘/重点传染病、基因测序、GIS传播路径分析',
+      '公共场所健康危害因素监测：室内空气/公共用品/集中空调、致癌与非致癌风险评估',
+      '空气气候与健康综合监测：PM2.5成分分析、气象因子、暴露-反应关系',
+      '环境健康综合数据分析：门诊/急救/死亡影响分析、时空分析、多图层叠加',
+      '环境多因素综合预警：阈值/趋势/联动预警、分级预警(黄/橙/红)',
+      '风险评估预测：多因素综合分析、风险地图与报告',
+      '智能应急处置：应急预案、资源调配、实时指挥调度',
+      '监测知识管理：国标/实验方法/风险评估模型',
+      '监测协同管理：复合污染责任预测、区域健康风险热力图'
+    ]
+  },
+  food: {
+    title: '🍽️ 食源性疾病监测子系统',
+    tags: ['5个功能模块','病例监测','暴发监测','化学污染物','微生物','系统对接'],
+    desc: '支持对食源性疾病的监测，涵盖病例监测、暴发监测、化学污染物及有害因子监测、微生物及其致病因子监测，并与国家平台对接。',
+    items: [
+      '食源性疾病病例监测：任务管理、数据导入导出、国家前置软件对接、聚集性病例、病例关联分析',
+      '食源性疾病暴发监测：事件上报/管理/审核、结案报告、暴发风险评估、食品来源地图',
+      '化学污染物及有害因子监测：采样/检测信息管理、数据召回、频数分布、超标分布',
+      '微生物及其致病因子监测：菌株管理、阳性菌株、耐药信息、噬菌体、国家平台对接',
+      '系统对接：统一门户集成、国家食品安全风险评估平台互联互通'
+    ]
+  },
+  chronic: {
+    title: '🏥 死因·慢病·伤害综合监测预警子系统',
+    tags: ['6+1模块','伤害','死因','肿瘤','心脑血管','慢阻肺','糖尿病','AI智能应用'],
+    desc: '对死因、慢病及伤害进行综合监测预警，包含伤害监测、死因监测、肿瘤发病监测、心脑血管事件监测、慢阻肺和糖尿病登记报告，以及AI智能校验应用。',
+    items: [
+      '伤害监测：病例报告、行为危险因素、漏报调查、儿童/住院/产品伤害、绩效考核',
+      '死因监测：HIS对接、跨系统关联(传染病/肿瘤/心脑血管/慢阻肺/糖尿病/伤害)、AI审卡',
+      '肿瘤发病监测：登记/查重/补报/随访、发病率统计、预警分析、多因素分析、生存率分析',
+      '心脑血管事件监测：发病报告卡、死亡补发、病例随访、地图/年龄性别/症状/病种统计',
+      '慢阻肺患者登记报告：报告卡管理、机构管理、随访管理',
+      '糖尿病患者登记报告：报告卡管理、机构管理、随访管理',
+      'AI智能应用：伤害/死因/漏报/儿童伤害/产品伤害报告智能逻辑校验、AI审卡'
+    ]
+  },
+  infra: {
+    title: '⚙️ 基础支撑体系',
+    tags: ['4个支撑','数据交换','统一门户','安全','标准规范'],
+    desc: '为三大子系统提供底层支撑，包括数据交换、统一门户、安全体系和标准规范体系。',
+    items: [
+      '数据交换平台：与国家食品安全风险评估平台、大疫情网、HIS系统等外部系统对接',
+      '统一门户集成：三大子系统统一入口，单点登录，权限统一管理',
+      '安全体系：等保合规、数据加密传输、细粒度权限管控、审计日志',
+      '标准规范体系：数据标准、接口规范、编码体系、数据质量标准'
+    ]
+  }
+};
+
+function showDetail(key) {
+  const d = detailData[key];
+  let html = `<h3>${d.title}</h3>`;
+  html += `<div style="margin:10px 0">${d.tags.map(t=>`<span class="tag" style="background:rgba(79,195,247,.12);color:var(--accent1)">${t}</span>`).join('')}</div>`;
+  html += `<p style="font-size:.9rem;color:var(--muted);margin-bottom:14px">${d.desc}</p>`;
+  html += `<ul>${d.items.map(i=>`<li>${i}</li>`).join('')}</ul>`;
+  document.getElementById('detailContent').innerHTML = html;
+  document.getElementById('detailOverlay').classList.add('show');
+}
+function closeDetail() {
+  document.getElementById('detailOverlay').classList.remove('show');
+}
+
+// Relation Canvas
+function drawRelation() {
+  const canvas = document.getElementById('relationCanvas');
+  const ctx = canvas.getContext('2d');
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width;
+  canvas.height = 500;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  const cx = canvas.width/2, cy = canvas.height/2;
+  const nodes = [
+    { x:cx, y:80, label:'综合监测预警\n智能应用平台', color:'#ba68c8', r:38 },
+    { x:cx-280, y:200, label:'环境健康\n监测', color:'#4fc3f7', r:32 },
+    { x:cx, y:200, label:'食源性疾病\n监测', color:'#81c784', r:32 },
+    { x:cx+280, y:200, label:'死因慢病伤害\n监测', color:'#ffb74d', r:32 },
+    { x:cx-380, y:340, label:'饮用水', color:'#4fc3f7', r:22 },
+    { x:cx-280, y:340, label:'污水', color:'#4fc3f7', r:22 },
+    { x:cx-180, y:340, label:'公共场所', color:'#4fc3f7', r:22 },
+    { x:cx-80, y:340, label:'空气气候', color:'#4fc3f7', r:22 },
+    { x:cx+20, y:340, label:'病例监测', color:'#81c784', r:22 },
+    { x:cx+100, y:340, label:'暴发监测', color:'#81c784', r:22 },
+    { x:cx+180, y:340, label:'化学/微生物', color:'#81c784', r:22 },
+    { x:cx+270, y:340, label:'伤害', color:'#ffb74d', r:22 },
+    { x:cx+350, y:340, label:'死因', color:'#ffb74d', r:22 },
+    { x:cx+270, y:430, label:'肿瘤', color:'#ffb74d', r:22 },
+    { x:cx+350, y:430, label:'心脑血管', color:'#ffb74d', r:22 },
+    { x:cx+430, y:430, label:'慢阻肺/糖尿病', color:'#ffb74d', r:26 },
+  ];
+
+  // Draw connections
+  const connections = [
+    [0,1],[0,2],[0,3],
+    [1,4],[1,5],[1,6],[1,7],
+    [2,8],[2,9],[2,10],
+    [3,11],[3,12],[3,13],[3,14],[3,15],
+    // Cross connections
+    [5,9],[7,14],[12,13],[12,11],[14,15],[4,15]
+  ];
+
+  connections.forEach(([a,b]) => {
+    ctx.beginPath();
+    ctx.moveTo(nodes[a].x, nodes[a].y);
+    // Curved lines
+    const midX = (nodes[a].x + nodes[b].x)/2;
+    const midY = (nodes[a].y + nodes[b].y)/2 - 15;
+    ctx.quadraticCurveTo(midX, midY, nodes[b].x, nodes[b].y);
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    // Cross connections highlighted
+    if ([5,9].includes(a) && [5,9].includes(b) || [7,14].includes(a) && [7,14].includes(b) || [12,13].includes(a) && [12,13].includes(b)) {
+      ctx.strokeStyle = 'rgba(255,100,100,0.15)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4,4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  });
+
+  // Draw nodes
+  nodes.forEach(n => {
+    ctx.beginPath();
+    ctx.arc(n.x, n.y, n.r, 0, Math.PI*2);
+    ctx.fillStyle = n.color + '22';
+    ctx.fill();
+    ctx.strokeStyle = n.color + '88';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.fillStyle = n.color;
+    ctx.font = `${n.r > 30 ? '12' : '10'}px "PingFang SC","Microsoft YaHei",sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const lines = n.label.split('\n');
+    lines.forEach((line,i) => {
+      ctx.fillText(line, n.x, n.y + (i - (lines.length-1)/2) * 14);
+    });
+  });
+}
+
+// Expand all on load
+document.addEventListener('DOMContentLoaded', () => {
+  // Auto-expand first level
+  document.querySelectorAll('.tree > li > .tree-node').forEach(n => {
+    const ul = n.nextElementSibling;
+    const arrow = n.querySelector('.arrow');
+    if (ul && ul.tagName === 'UL') {
+      ul.classList.remove('hidden');
+      if (arrow) arrow.classList.add('open');
+    }
+  });
+});
+</script>
+</body>
+</html>
